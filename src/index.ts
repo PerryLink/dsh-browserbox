@@ -1,4 +1,4 @@
-import { defineTool } from '@deepseek-ai/dsh-tools'
+import { defineTool as baseDefineTool, type InferArgs, type ParameterSchemaSpec, type ToolDefinition, type ValueSchemaSpec } from '@deepseek-ai/dsh-tools'
 import type { Context } from '@deepseek-ai/cordis'
 import {
   BrowserGateError,
@@ -14,6 +14,18 @@ export * from './contracts.js'
 export * from './core.js'
 export * from './guards.js'
 
+type TextBlock = { type: 'text'; text: string }
+
+function defineTool<S extends ParameterSchemaSpec, R>(options: {
+  name: string
+  description: string
+  parameters: S
+  output: { schema: ValueSchemaSpec; render: (args: InferArgs<S>, value: any) => TextBlock[] }
+  execute: (args: InferArgs<S>, exec?: any) => Promise<R>
+}): ToolDefinition {
+  return baseDefineTool(options as never)
+}
+
 export const name = 'dsh-browserbox'
 export const inject = {
   required: ['tools'] as const,
@@ -21,8 +33,6 @@ export const inject = {
 }
 
 export interface BrowserGateContext extends Context {
-  effect?: (fn: () => (() => void) | void) => void
-  on?: (event: string, listener: (payload: { toolName?: string; args?: Record<string, unknown> }) => void) => void
   approval?: ApprovalGate
 }
 
@@ -123,14 +133,15 @@ export async function apply(
   if (!config.enabled) return controller
 
   // Layer 3 defense: tools/pre-execute hook enforces read-only gate even if invoked indirectly
-  ctx.on?.('tools/pre-execute', (payload) => {
-    if (payload.toolName === 'browser_act' && config.readOnly) {
-      const action = String(payload.args?.action ?? '') as BrowserActionKind
-      const label = String(payload.args?.targetLabel ?? '')
+  ctx.on?.('tools/pre-execute', async (exec, next) => {
+    if (exec.name === 'browser_act' && config.readOnly) {
+      const action = String((exec.arguments as Record<string, unknown> | undefined)?.action ?? '') as BrowserActionKind
+      const label = String((exec.arguments as Record<string, unknown> | undefined)?.targetLabel ?? '')
       if (isMutatingBrowserAction(action, label)) {
         throw new BrowserGateError('E_BROWSER_PREEXEC_BLOCKED', `tools/pre-execute blocked mutating action "${action}" in readOnly mode`)
       }
     }
+    return next()
   })
 
   const registerAll = () => {

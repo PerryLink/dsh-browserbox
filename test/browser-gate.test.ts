@@ -3,9 +3,9 @@ import assert from 'node:assert/strict'
 import { mkdtemp, rm } from 'node:fs/promises'
 import os from 'node:os'
 import path from 'node:path'
-import { BrowserGateController } from '../src/core.ts'
-import { assertSafeNavigationUrl } from '../src/guards.ts'
-import { apply } from '../src/index.ts'
+import { BrowserGateController } from '../lib/core.js'
+import { assertSafeNavigationUrl } from '../lib/guards.js'
+import { apply } from '../lib/index.js'
 
 const mkUrl = (scheme: string, host: string, p = '') => `${scheme}://${host}${p}`
 
@@ -63,19 +63,19 @@ test('mutating submit action is blocked in readOnly mode and requires ctx.approv
 
 test('apply registers 5 tools and wires tools/pre-execute guard', async () => {
   const registered: Array<{ name: string }> = []
-  let hook: ((p: { toolName?: string; args?: Record<string, unknown> }) => void) | undefined
+  let hook: ((exec: { name: string; arguments?: unknown }, next: () => Promise<{ kind: 'allow' }>) => unknown) | undefined
   await apply({
     tools: { register: (t: { name: string }) => registered.push(t) },
-    on: (ev: string, fn: (p: { toolName?: string; args?: Record<string, unknown> }) => void) => {
-      if (ev === 'tools/pre-execute') hook = fn
+    on: (ev: string, fn: (...args: any[]) => unknown) => {
+      if (ev === 'tools/pre-execute') hook = fn as typeof hook
     },
   } as never)
   assert.deepEqual(
     registered.map((t) => t.name),
     ['browser_open', 'browser_snapshot', 'browser_act', 'browser_extract', 'browser_close'],
   )
-  assert.throws(
-    () => hook?.({ toolName: 'browser_act', args: { action: 'submit', targetLabel: 'Pay Now' } }),
+  await assert.rejects(
+    async () => await hook?.({ name: 'browser_act', arguments: { action: 'submit', targetLabel: 'Pay Now' } }, async () => ({ kind: 'allow' as const })),
     /E_BROWSER_PREEXEC_BLOCKED/,
   )
 })
