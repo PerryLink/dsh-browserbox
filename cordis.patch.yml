@@ -1,0 +1,9 @@
+- insert:
+    - id: perrylink-browser-gate
+      name: 'dsh-browserbox'
+      config:
+        enabled: true
+        readOnly: true
+        isolatedProfile: true
+        maxSnapshotBytes: 4096
+        allowedDomains: []

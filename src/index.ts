@@ -1,0 +1,150 @@
+import { defineTool } from '@deepseek-ai/dsh-tools'
+import type { Context } from '@deepseek-ai/cordis'
+import {
+  BrowserGateError,
+  DEFAULT_BROWSER_GATE_CONFIG,
+  type ApprovalGate,
+  type BrowserActionKind,
+  type BrowserGateConfig,
+} from './contracts.js'
+import { BrowserGateController } from './core.js'
+import { compressAriaSnapshot, isMutatingBrowserAction } from './guards.js'
+
+export * from './contracts.js'
+export * from './core.js'
+export * from './guards.js'
+
+export const name = 'dsh-browserbox'
+export const inject = {
+  required: ['tools'] as const,
+  optional: ['approval'] as const,
+}
+
+export interface BrowserGateContext extends Context {
+  effect?: (fn: () => (() => void) | void) => void
+  on?: (event: string, listener: (payload: { toolName?: string; args?: Record<string, unknown> }) => void) => void
+  approval?: ApprovalGate
+}
+
+const text = (value: string) => [{ type: 'text' as const, text: compressAriaSnapshot(value, 8192) }]
+
+export function createTools(controller: BrowserGateController, approval?: ApprovalGate) {
+  const browserOpen = defineTool({
+    name: 'browser_open',
+    description: 'Open a public URL in an isolated system Edge/Chrome profile with SSRF/private-IP protection.',
+    parameters: { url: { type: 'string', required: true } },
+    output: {
+      schema: { type: 'object', additionalProperties: true },
+      render: (_args, value: { sessionId: string; url: string }) => text(`Opened ${value.url} (session ${value.sessionId})`),
+    },
+    async execute(args) {
+      return controller.open(args.url)
+    },
+  })
+
+  const browserSnapshot = defineTool({
+    name: 'browser_snapshot',
+    description: 'Return a compact ARIA accessibility tree snapshot (<=4 KB) instead of raw DOM.',
+    parameters: { sessionId: { type: 'string', required: true } },
+    output: {
+      schema: { type: 'object', additionalProperties: true },
+      render: (_args, value: { ariaTree: string }) => text(value.ariaTree),
+    },
+    async execute(args) {
+      return controller.snapshot(args.sessionId)
+    },
+  })
+
+  const browserAct = defineTool({
+    name: 'browser_act',
+    description: 'Interact with a node ref (click/type/select/scroll/submit/download/delete). Mutating actions require readOnly=false and ctx.approval.',
+    parameters: {
+      sessionId: { type: 'string', required: true },
+      action: { type: 'string', required: true },
+      ref: { type: 'string', required: true },
+      value: { type: 'string' },
+      targetLabel: { type: 'string' },
+    },
+    output: {
+      schema: { type: 'object', additionalProperties: true },
+      render: (_args, value: { action: string; ref: string }) => text(`Action ${value.action} on ${value.ref} completed.`),
+    },
+    async execute(args) {
+      return controller.act(
+        {
+          sessionId: args.sessionId,
+          action: args.action as BrowserActionKind,
+          ref: args.ref,
+          value: args.value,
+          targetLabel: args.targetLabel,
+        },
+        approval,
+      )
+    },
+  })
+
+  const browserExtract = defineTool({
+    name: 'browser_extract',
+    description: 'Capture page summary, tables, and SHA-256 into a REP v1 evidence bundle on disk.',
+    parameters: { sessionId: { type: 'string', required: true } },
+    output: {
+      schema: { type: 'object', additionalProperties: true },
+      render: (_args, value: { evidencePath: string; sha256: string }) =>
+        text(`REP v1 evidence written to ${value.evidencePath} (sha256=${value.sha256.slice(0, 12)})`),
+    },
+    async execute(args) {
+      return controller.extractEvidence(args.sessionId)
+    },
+  })
+
+  const browserClose = defineTool({
+    name: 'browser_close',
+    description: 'Close an active browser session and clean up its isolated temporary profile.',
+    parameters: { sessionId: { type: 'string', required: true } },
+    output: {
+      schema: { type: 'object', additionalProperties: true },
+      render: (_args, value: { sessionId: string; closed: boolean }) =>
+        text(`Session ${value.sessionId} closed=${value.closed}`),
+    },
+    async execute(args) {
+      return controller.close(args.sessionId)
+    },
+  })
+
+  return [browserOpen, browserSnapshot, browserAct, browserExtract, browserClose]
+}
+
+export async function apply(
+  ctx: BrowserGateContext,
+  rawConfig: Partial<BrowserGateConfig> = {},
+): Promise<BrowserGateController> {
+  const config: BrowserGateConfig = { ...DEFAULT_BROWSER_GATE_CONFIG, ...rawConfig }
+  const controller = new BrowserGateController(config)
+  if (!config.enabled) return controller
+
+  // Layer 3 defense: tools/pre-execute hook enforces read-only gate even if invoked indirectly
+  ctx.on?.('tools/pre-execute', (payload) => {
+    if (payload.toolName === 'browser_act' && config.readOnly) {
+      const action = String(payload.args?.action ?? '') as BrowserActionKind
+      const label = String(payload.args?.targetLabel ?? '')
+      if (isMutatingBrowserAction(action, label)) {
+        throw new BrowserGateError('E_BROWSER_PREEXEC_BLOCKED', `tools/pre-execute blocked mutating action "${action}" in readOnly mode`)
+      }
+    }
+  })
+
+  const registerAll = () => {
+    for (const tool of createTools(controller, ctx.approval)) {
+      ctx.tools.register(tool)
+    }
+  }
+  if (typeof ctx.effect === 'function') {
+    ctx.effect(() => {
+      registerAll()
+      return () => { void controller.closeAll() }
+    })
+  } else {
+    registerAll()
+  }
+  return controller
+}

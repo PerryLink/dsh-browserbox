@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "Browser Gate",
+    "description": "Controlled system browser CDP automation with isolated profiles, SSRF blocking, ARIA snapshots, and REP v1 evidence capture."
+  }
+}

@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "受控浏览器自动化门禁",
+    "description": "隔离 Profile 附着本机 Edge/Chrome 的受控 CDP 自动化与 REP v1 证据抓取，内置 SSRF 阻断与表单提交审批门禁。"
+  }
+}

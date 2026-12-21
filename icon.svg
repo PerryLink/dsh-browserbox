@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128" role="img" aria-label="PerryLink Browser Gate">
+  <rect width="128" height="128" rx="28" fill="#0b1020"/>
+  <rect x="10" y="10" width="108" height="108" rx="22" fill="#141b30" stroke="#818cf8" stroke-width="3"/>
+  <rect x="24" y="30" width="80" height="68" rx="10" fill="#1e293b" stroke="#a5b4fc" stroke-width="3"/>
+  <path d="M24 46h80" stroke="#a5b4fc" stroke-width="3"/>
+  <circle cx="36" cy="38" r="3" fill="#f87171"/>
+  <circle cx="46" cy="38" r="3" fill="#fbbf24"/>
+  <circle cx="56" cy="38" r="3" fill="#34d399"/>
+  <path d="M64 56l18 8v12c0 10-7 17-18 20-11-3-18-10-18-20V64l18-8z" fill="#312e81" stroke="#c7d2fe" stroke-width="3"/>
+</svg>
