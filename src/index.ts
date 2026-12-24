@@ -27,10 +27,7 @@ function defineTool<S extends ParameterSchemaSpec, R>(options: {
 }
 
 export const name = 'dsh-browserbox'
-export const inject = {
-  required: ['tools'] as const,
-  optional: ['approval'] as const,
-}
+export const inject = ['tools'] as const
 
 export interface BrowserGateContext extends Context {
   approval?: ApprovalGate
@@ -127,10 +124,10 @@ export function createTools(controller: BrowserGateController, approval?: Approv
 export async function apply(
   ctx: BrowserGateContext,
   rawConfig: Partial<BrowserGateConfig> = {},
-): Promise<BrowserGateController> {
+): Promise<void> {
   const config: BrowserGateConfig = { ...DEFAULT_BROWSER_GATE_CONFIG, ...rawConfig }
   const controller = new BrowserGateController(config)
-  if (!config.enabled) return controller
+  if (!config.enabled) return
 
   // Layer 3 defense: tools/pre-execute hook enforces read-only gate even if invoked indirectly
   ctx.on?.('tools/pre-execute', async (exec, next) => {
@@ -145,7 +142,7 @@ export async function apply(
   })
 
   const registerAll = () => {
-    for (const tool of createTools(controller, ctx.approval)) {
+    for (const tool of createTools(controller, ctx.get('approval'))) {
       ctx.tools.register(tool)
     }
   }
@@ -157,5 +154,4 @@ export async function apply(
   } else {
     registerAll()
   }
-  return controller
 }
