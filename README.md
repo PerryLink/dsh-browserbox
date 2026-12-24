@@ -7,7 +7,7 @@ English | [简体中文](README-zh.md)
 **Controlled system browser CDP automation and REP v1 evidence capture for DeepSeek Harness — isolated profiles, compact ARIA snapshots, strict SSRF blocking, and Fail-Closed action approval.**
 
 <!-- automd:compat -->
-DSH `>=0.3.0-rc.4 <0.4.0-0` · Node `>=24.9.0 <25` · Apache-2.0 · Zero runtime dependencies
+DSH `>=0.4.0-alpha.1 <0.5.0-0` · Node `>=24.9.0 <25` · Apache-2.0 · Zero runtime dependencies
 <!-- /automd:compat -->
 
 ## Overview
@@ -71,7 +71,7 @@ Configurable parameters include `enabled` (`true`), `readOnly` (`true`), `isolat
 
 ## Compatibility
 
-- **DeepSeek Harness**: `>=0.3.0-rc.4 <0.4.0-0`
+- **DeepSeek Harness**: `>=0.4.0-alpha.1 <0.5.0-0`
 - **Node.js**: `>=24.9.0 <25`
 - **Peer dependencies**: `@deepseek-ai/cordis ^4.2.1`, `@deepseek-ai/dsh-tools >=0.3.0-rc.4 <0.4.0-0`
 - **Runtime dependencies**: None (zero dependencies)
