@@ -12,14 +12,14 @@ DSH `>=0.4.0-alpha.1 <0.5.0-0` · Node `>=24.9.0 <25` · Apache-2.0 · Zero runt
 
 ## Overview
 
-`dsh-browserbox` (Cordis Row ID: `perrylink-browser-gate`) auto-detects the local Edge or Chrome installation, launches an isolated temporary browser profile over CDP, extracts compact ARIA accessibility snapshots (`<=4 KB`), and packages structured page summaries and tables into SHA-256 REP v1 evidence bundles. Temporary profiles are cleaned up automatically on session close without touching the user's primary browser cookies or bundling a Chromium binary.
+`dsh-browserbox` auto-detects the local Edge or Chrome installation, launches an isolated temporary browser profile over CDP, extracts compact ARIA accessibility snapshots (`<=4 KB`), and packages structured page summaries and tables into SHA-256 REP v1 evidence bundles. Temporary profiles are cleaned up automatically on session close without touching the user's primary browser cookies or bundling a Chromium binary.
 
 ## Quick Start
 
 Install the plugin and add its profile patch (`cordis.patch.yml`):
 
 ```bash
-dsh plugin install dsh-browserbox
+dsh plugin --profile <name> add dsh-browserbox
 ```
 
 ```yaml
@@ -34,7 +34,9 @@ dsh plugin install dsh-browserbox
         allowedDomains: []
 ```
 
-Open a target URL with `browser_open`, inspect the compact ARIA tree with `browser_snapshot`, capture REP v1 evidence with `browser_extract`, and release the temporary profile with `browser_close`.
+Open a target URL with `browser_open`, inspect the compact ARIA tree with `browser_snapshot`, capture REP v1 evidence with `browser_extract`, and release the temporary profile with `browser_close` — for example, ask in chat: *"Use `browser_open` to visit `https://example.com`, inspect it with `browser_snapshot`, then close with `browser_close`."*
+
+> **Runtime note**: Launches your existing system Edge or Chrome in a fresh temporary profile (your personal cookies and logins are never touched). Localhost/private-network URLs are blocked by default for SSRF safety.
 
 ## Core Capabilities
 
@@ -73,7 +75,7 @@ Configurable parameters include `enabled` (`true`), `readOnly` (`true`), `isolat
 
 - **DeepSeek Harness**: `>=0.4.0-alpha.1 <0.5.0-0`
 - **Node.js**: `>=24.9.0 <25`
-- **Peer dependencies**: `@deepseek-ai/cordis ^4.2.1`, `@deepseek-ai/dsh-tools >=0.3.0-rc.4 <0.4.0-0`
+- **Peer dependencies**: `@deepseek-ai/cordis ^4.2.1`, `@deepseek-ai/dsh-tools >=0.3.0-rc.4 <0.4.0-0 || >=0.4.0-alpha.1 <0.5.0-0`
 - **Runtime dependencies**: None (zero dependencies)
 
 ## Extensions & Advanced Usage

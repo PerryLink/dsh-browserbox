@@ -12,14 +12,14 @@ DSH `>=0.4.0-alpha.1 <0.5.0-0` · Node `>=24.9.0 <25` · Apache-2.0 · 零运行
 
 ## 简介
 
-`dsh-browserbox`（Cordis Row ID：`perrylink-browser-gate`）自动探测本机已安装的 Edge/Chrome，以隔离临时 Profile 启动受控 CDP 会话，输出严格限长的压缩 ARIA 无障碍树（`<=4 KB`），并将页面摘要与表格打包为带 SHA-256 摘要的 REP v1 证据包。会话关闭时自动回收临时目录，不捆绑 Chromium 二进制，也不读取用户主浏览器 Cookie。
+`dsh-browserbox`自动探测本机已安装的 Edge/Chrome，以隔离临时 Profile 启动受控 CDP 会话，输出严格限长的压缩 ARIA 无障碍树（`<=4 KB`），并将页面摘要与表格打包为带 SHA-256 摘要的 REP v1 证据包。会话关闭时自动回收临时目录，不捆绑 Chromium 二进制，也不读取用户主浏览器 Cookie。
 
 ## 快速上手
 
 安装插件并在 Profile 中引入 `cordis.patch.yml`：
 
 ```bash
-dsh plugin install dsh-browserbox
+dsh plugin --profile <name> add dsh-browserbox
 ```
 
 ```yaml
@@ -34,7 +34,9 @@ dsh plugin install dsh-browserbox
         allowedDomains: []
 ```
 
-使用 `browser_open` 打开目标页面、`browser_snapshot` 获取压缩 ARIA 树、`browser_extract` 打包 REP v1 证据，结束后调用 `browser_close` 回收临时 Profile。
+使用 `browser_open` 打开目标页面、`browser_snapshot` 获取压缩 ARIA 树、`browser_extract` 打包 REP v1 证据，结束后调用 `browser_close` 回收临时 Profile（例如直接发送：“用 `browser_open` 打开 `https://example.com`，抓一次 `browser_snapshot` 后用 `browser_close` 关闭”）。
+
+> **运行提示**：自动拉起本机已安装的 Edge 或 Chrome 的独立临时 Profile，绝不触碰主浏览器 Cookie 或登录态；默认阻断本地回环与内网地址以防 SSRF。
 
 ## 核心能力
 
@@ -73,7 +75,7 @@ dsh plugin install dsh-browserbox
 
 - **DeepSeek Harness**：`>=0.4.0-alpha.1 <0.5.0-0`
 - **Node.js**：`>=24.9.0 <25`
-- **对等依赖**：`@deepseek-ai/cordis ^4.2.1`、`@deepseek-ai/dsh-tools >=0.3.0-rc.4 <0.4.0-0`
+- **对等依赖**：`@deepseek-ai/cordis ^4.2.1`、`@deepseek-ai/dsh-tools >=0.3.0-rc.4 <0.4.0-0 || >=0.4.0-alpha.1 <0.5.0-0`
 - **运行时依赖**：无（零依赖）
 
 ## 扩展与进阶

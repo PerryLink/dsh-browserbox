@@ -9,6 +9,7 @@ import {
 } from './contracts.js'
 import { BrowserGateController } from './core.js'
 import { compressAriaSnapshot, isMutatingBrowserAction } from './guards.js'
+import { formatSetupHintText } from './internal/setup-hint.js'
 
 export * from './contracts.js'
 export * from './core.js'
@@ -135,7 +136,15 @@ export async function apply(
       const action = String((exec.arguments as Record<string, unknown> | undefined)?.action ?? '') as BrowserActionKind
       const label = String((exec.arguments as Record<string, unknown> | undefined)?.targetLabel ?? '')
       if (isMutatingBrowserAction(action, label)) {
-        throw new BrowserGateError('E_BROWSER_PREEXEC_BLOCKED', `tools/pre-execute blocked mutating action "${action}" in readOnly mode`)
+        throw new BrowserGateError(
+          'E_BROWSER_PREEXEC_BLOCKED',
+          formatSetupHintText({
+            code: 'E_BROWSER_PREEXEC_BLOCKED',
+            summary: `tools/pre-execute blocked mutating action "${action}" in readOnly mode`,
+            nextAction: '若确需执行点击/输入/提交等写操作，请在插件配置中设置 readOnly: false 并配合人工审批门禁',
+            yamlSnippet: 'plugins:\n  dsh-browserbox:\n    readOnly: false',
+          }),
+        )
       }
     }
     return next()
