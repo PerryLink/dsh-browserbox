@@ -130,8 +130,11 @@ export async function apply(
   const controller = new BrowserGateController(config)
   if (!config.enabled) return
 
+  const fiber = (ctx as { fiber?: { signal?: AbortSignal } }).fiber
+
   // Layer 3 defense: tools/pre-execute hook enforces read-only gate even if invoked indirectly
   ctx.on?.('tools/pre-execute', async (exec, next) => {
+    if (fiber?.signal?.aborted) return next()
     if (exec.name === 'browser_act' && config.readOnly) {
       const action = String((exec.arguments as Record<string, unknown> | undefined)?.action ?? '') as BrowserActionKind
       const label = String((exec.arguments as Record<string, unknown> | undefined)?.targetLabel ?? '')
@@ -150,16 +153,22 @@ export async function apply(
     return next()
   })
 
-  const registerAll = () => {
+  const registerAll = (): Array<() => void> => {
+    const disposers: Array<() => void> = []
     for (const tool of createTools(controller, ctx.get('approval'))) {
-      ctx.tools.register(tool)
+      const dispose = ctx.tools.register(tool)
+      if (typeof dispose === 'function') disposers.push(dispose)
     }
+    return disposers
   }
   if (typeof ctx.effect === 'function') {
     ctx.effect(() => {
-      registerAll()
-      return () => { void controller.closeAll() }
-    })
+      const disposers = registerAll()
+      return async () => {
+        for (let i = disposers.length - 1; i >= 0; i--) disposers[i]?.()
+        await controller.closeAll()
+      }
+    }, 'dsh-browserbox.tools')
   } else {
     registerAll()
   }

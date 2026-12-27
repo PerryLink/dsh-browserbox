@@ -1,22 +1,29 @@
 # dsh-browserbox
 
+[简体中文](README.md) · [English](README-en.md)
+
 [![License](https://img.shields.io/badge/license-Apache%202.0-blue.svg)](LICENSE) [![DSH plugin](https://img.shields.io/badge/dsh--plugin-✅-green)](https://github.com/topics/dsh-plugin)
 
-English | [简体中文](README-zh.md)
+[English](README.md) | 简体中文
 
-**Controlled system browser CDP automation and REP v1 evidence capture for DeepSeek Harness — isolated profiles, compact ARIA snapshots, strict SSRF blocking, and Fail-Closed action approval.**
+**面向 DeepSeek Harness 的受控系统浏览器 CDP 自动化与 REP v1 证据抓取底座——隔离临时 Profile、压缩 ARIA 快照、全量 SSRF 阻断与 Fail-Closed 写操作审批。**
 
 <!-- automd:compat -->
-DSH `>=0.4.0-alpha.1 <0.5.0-0` · Node `>=24.9.0 <25` · Apache-2.0 · Zero runtime dependencies
+DSH `>=0.4.0-rc.1 <0.5.0-0` · Node `>=24.9.0 <25` · Apache-2.0 · 零运行时依赖
 <!-- /automd:compat -->
 
-## Overview
 
-`dsh-browserbox` auto-detects the local Edge or Chrome installation, launches an isolated temporary browser profile over CDP, extracts compact ARIA accessibility snapshots (`<=4 KB`), and packages structured page summaries and tables into SHA-256 REP v1 evidence bundles. Temporary profiles are cleaned up automatically on session close without touching the user's primary browser cookies or bundling a Chromium binary.
+### 装完后第一句试试
 
-## Quick Start
+> 使用 dsh-browserbox 对当前工作区执行一次快速检查并输出结构化摘要。
 
-Install the plugin and add its profile patch (`cordis.patch.yml`):
+## 简介
+
+`dsh-browserbox`自动探测本机已安装的 Edge/Chrome，以隔离临时 Profile 启动受控 CDP 会话，输出严格限长的压缩 ARIA 无障碍树（`<=4 KB`），并将页面摘要与表格打包为带 SHA-256 摘要的 REP v1 证据包。会话关闭时自动回收临时目录，不捆绑 Chromium 二进制，也不读取用户主浏览器 Cookie。
+
+## 快速上手
+
+安装插件并在 Profile 中引入 `cordis.patch.yml`：
 
 ```bash
 dsh plugin --profile <name> add dsh-browserbox
@@ -34,78 +41,83 @@ dsh plugin --profile <name> add dsh-browserbox
         allowedDomains: []
 ```
 
-Open a target URL with `browser_open`, inspect the compact ARIA tree with `browser_snapshot`, capture REP v1 evidence with `browser_extract`, and release the temporary profile with `browser_close` — for example, ask in chat: *"Use `browser_open` to visit `https://example.com`, inspect it with `browser_snapshot`, then close with `browser_close`."*
+使用 `browser_open` 打开目标页面、`browser_snapshot` 获取压缩 ARIA 树、`browser_extract` 打包 REP v1 证据，结束后调用 `browser_close` 回收临时 Profile（例如直接发送：“用 `browser_open` 打开 `https://example.com`，抓一次 `browser_snapshot` 后用 `browser_close` 关闭”）。
 
-> **Runtime note**: Launches your existing system Edge or Chrome in a fresh temporary profile (your personal cookies and logins are never touched). Localhost/private-network URLs are blocked by default for SSRF safety.
+> **运行提示**：自动拉起本机已安装的 Edge 或 Chrome 的独立临时 Profile，绝不触碰主浏览器 Cookie 或登录态；默认阻断本地回环与内网地址以防 SSRF。
 
-## Core Capabilities
 
-- **Zero-binary system browser attachment**: Detects installed Edge or Chrome locally and starts an isolated temporary profile that is automatically reclaimed on exit.
-- **Compact ARIA snapshots (`browser_snapshot`)**: Returns bounded accessibility trees (`<=4 KB` by default) to keep model context usage predictable.
-- **REP v1 evidence extraction (`browser_extract`)**: Packages page summaries, tables, and SHA-256 digests into verifiable REP v1 evidence records.
-- **Full SSRF & scheme blocking**: Blocks loopback/private CIDRs (`127.0.0.0/8`, `10.0.0.0/8`, `172.16.0.0/12`, `192.168.0.0/16`), cloud metadata (`169.254.169.254`), IPv4-mapped IPv6 (`[::ffff:127.0.0.1]`), and `file://`/`chrome://` schemes.
-- **Three-layer read-only protection**: Defaults to `readOnly: true`, blocking form submissions, payments, deletions, and downloads at both the tool handler and `tools/pre-execute` layers; when write mode is enabled, mutating actions still require Fail-Closed `ctx.approval`.
+### 从 DSH Desktop 市场安装
 
-## How It Works
+所有 PerryLink 插件均可在 DSH Desktop 内置市场中浏览：**市场 → 来源 → 添加来源 → 粘贴** `https://perrylink-dsh-catalog.perrylink.workers.dev/catalog-source.json` **→ 选中**。安装仍需通过市场的 npm 身份校验与你的确认。
 
-When `browser_open` is invoked, `dsh-browserbox` validates the destination URL against its SSRF denylist and optional `allowedDomains` allowlist before launching the system browser with a fresh temporary user-data directory. Subsequent `browser_snapshot` and `browser_extract` calls read compact ARIA trees and structured tables over CDP, while `browser_act` enforces read-only and Fail-Closed `ctx.approval` gates. `browser_close` terminates the browser process and deletes the temporary profile.
+## 核心能力
 
-## Commands, Tools & UI
+- **零二进制附着系统浏览器**：自动识别本机 Edge/Chrome，启动独立临时 Profile 并在退出时自动清理。
+- **压缩 ARIA 快照（`browser_snapshot`）**：将无障碍树裁剪至 `<=4 KB`（可配置），避免网页 DOM 撑爆上下文窗口。
+- **REP v1 证据抓取（`browser_extract`）**：提取页面摘要与结构化表格并附带 SHA-256 校验值，输出可追溯 REP v1 证据包。
+- **全量 SSRF 与危险协议拦截**：阻断 `127.0.0.0/8`、`10.0.0.0/8`、`172.16.0.0/12`、`192.168.0.0/16`、云元数据 `169.254.169.254`、IPv4-mapped IPv6 `[::ffff:127.0.0.1]` 以及 `file://`/`chrome://` 协议。
+- **三层只读防绕过**：默认 `readOnly: true`，在 Handler 层与 `tools/pre-execute` 层拦截表单提交、支付、删除与下载；关闭只读后仍强制经过 Fail-Closed `ctx.approval`。
 
-| Tool | Access | Purpose |
+## 工作原理
+
+调用 `browser_open` 时，插件先按 SSRF 黑名单与可选 `allowedDomains` 白名单校验目标地址，再以全新临时用户目录拉起本机浏览器并建立 CDP 连接。`browser_snapshot` 与 `browser_extract` 只读采集 ARIA 树与表格证据，`browser_act` 受只读与 `ctx.approval` 双重门禁保护，`browser_close` 负责关闭进程并清理临时目录。
+
+## 命令、工具与界面
+
+| 工具 | 权限属性 | 用途 |
 |---|---|---|
-| `browser_open` | Read-only (SSRF-guarded) | Launch an isolated browser session and navigate to a validated URL |
-| `browser_snapshot` | Read-only | Capture a compact ARIA accessibility tree (`<= maxSnapshotBytes`) |
-| `browser_act` | Write-gated (`ctx.approval`) | Execute an interactive browser action when `readOnly: false` |
-| `browser_extract` | Read-only | Package page summary, tables, and SHA-256 digest into REP v1 evidence |
-| `browser_close` | Session cleanup | Close the browser session and remove the temporary profile |
+| `browser_open` | 只读（SSRF 校验） | 以隔离临时 Profile 打开经校验的目标 URL |
+| `browser_snapshot` | 只读 | 抓取压缩 ARIA 无障碍树（`<= maxSnapshotBytes`） |
+| `browser_act` | 写操作门禁（`ctx.approval`） | 在 `readOnly: false` 时执行经审批的页面交互动作 |
+| `browser_extract` | 只读 | 提取页面摘要、表格与 SHA-256 打包为 REP v1 证据 |
+| `browser_close` | 会话清理 | 关闭浏览器会话并删除临时 Profile 目录 |
 
-## Configuration
+## 配置
 
-Configurable parameters include `enabled` (`true`), `readOnly` (`true`), `isolatedProfile` (`true`), `maxSnapshotBytes` (`4096`), and `allowedDomains` (`[]`). See [docs/configuration.md](docs/configuration.md) for the complete schema.
+支持 `enabled`（`true`）、`readOnly`（`true`）、`isolatedProfile`（`true`）、`maxSnapshotBytes`（`4096`）与 `allowedDomains`（`[]`）。完整配置说明见 [docs/configuration.md](docs/configuration.md)。
 
-## Security Boundaries, Permissions & Known Limitations
+## 安全边界、权限与已知限制
 
-- **SSRF & scheme isolation**: Private IP ranges, cloud metadata endpoints, IPv4-mapped IPv6 loopback addresses, and `file://`/`chrome://` URLs are unconditionally blocked.
-- **Profile isolation**: Runs in a disposable temporary profile by default and does not read your primary browser cookies.
-- **Three-layer mutation guard**: `readOnly: true` blocks form submission, payment, deletion, and download actions at handler and `tools/pre-execute` hooks; disabling `readOnly` still enforces Fail-Closed `ctx.approval`.
-- **Requires system Edge or Chrome**: Does not bundle a 300 MB Chromium binary; a local Chromium-based browser must be installed.
+- **SSRF 与协议隔离**：内网/回环网段、云元数据地址、IPv4-mapped IPv6 回环与 `file://`/`chrome://` 协议始终被阻断。
+- **Profile 隔离**：默认使用一次性临时 Profile，不读取主浏览器 Cookie 与登录态。
+- **三层只读防绕过**：`readOnly: true` 阻断提交/支付/删除/下载；关闭只读后所有变更动作仍须经过 Fail-Closed `ctx.approval`。
+- **依赖本机浏览器**：不捆绑 300 MB Chromium 二进制，需本机已安装 Edge 或 Chrome。
 
-## Compatibility
+## 兼容性
 
-- **DeepSeek Harness**: `>=0.4.0-alpha.1 <0.5.0-0`
-- **Node.js**: `>=24.9.0 <25`
-- **Peer dependencies**: `@deepseek-ai/cordis ^4.2.1`, `@deepseek-ai/dsh-tools >=0.3.0-rc.4 <0.4.0-0 || >=0.4.0-alpha.1 <0.5.0-0`
-- **Runtime dependencies**: None (zero dependencies)
+- **DeepSeek Harness**：`>=0.4.0-rc.1 <0.5.0-0`
+- **Node.js**：`>=24.9.0 <25`
+- **对等依赖**：`@deepseek-ai/cordis ^4.2.1`、`@deepseek-ai/dsh-tools >=0.3.0-rc.4 <0.4.0-0 || >=0.4.0-alpha.1 <0.5.0-0`
+- **运行时依赖**：无（零依赖）
 
-## Extensions & Advanced Usage
+## 扩展与进阶
 
-- **Restricting browsing scope**: Populate `allowedDomains` in `cordis.patch.yml` to lock sessions to approved documentation or enterprise portals.
-- **Evidence pipelines**: Feed REP v1 bundles from `browser_extract` into research or compliance verification workflows.
+- **域名白名单锁定**：在 `allowedDomains` 中配置允许访问的文档站点或企业门户域名，进一步收紧浏览边界。
+- **证据流转**：将 `browser_extract` 生成的 REP v1 证据包直接接入科研或合规核查流程。
 
 ## FAQ
 
-**Does `dsh-browserbox` download Chromium during `npm install`?**
-No. It attaches to your existing system Edge or Chrome with zero `postinstall` scripts and zero runtime dependencies.
+**安装 `dsh-browserbox` 时会下载 Chromium 吗？**
+不会。插件零运行时依赖、无 `postinstall` 脚本，直接复用本机已安装的 Edge 或 Chrome。
 
-**Will it access my logged-in Chrome or Edge cookies?**
-No. `isolatedProfile: true` launches a fresh temporary profile and deletes it when `browser_close` runs.
+**会读取我日常浏览器的登录 Cookie 吗？**
+不会。默认开启 `isolatedProfile: true`，每次会话都在独立临时目录启动并在关闭时自动回收。
 
-**How are risky web actions prevented?**
-`readOnly: true` blocks form submissions, payments, deletions, and downloads at both the handler and `tools/pre-execute` layers; even with `readOnly: false`, every mutating action requires Fail-Closed `ctx.approval`.
+**如何防止模型误触表单提交或支付按钮？**
+默认 `readOnly: true` 会在 Handler 与 `tools/pre-execute` 两层直接拦截危险动作；即使关闭只读，所有变更操作也必须通过 Fail-Closed `ctx.approval` 审批。
 
-## Ecosystem & Interoperability
+## 生态与互操作
 
-`dsh-browserbox` (`perrylink-browser-gate`) is part of the PerryLink Wave 1 platform suite alongside `dsh-keyseam` and `dsh-ingest`, emitting standard REP v1 evidence compatible with downstream research and audit plugins. Browse the full catalog in [docs/family.md](docs/family.md).
+`dsh-browserbox`（`perrylink-browser-gate`）属于 PerryLink Wave 1 平台底座套件，与 `dsh-keyseam`、`dsh-ingest` 及下游 REP v1 证据核查插件协同工作。完整插件家族见 [docs/family.md](docs/family.md)。
 
-## Development & License
+## 开发与许可证
 
 ```bash
 pnpm install
 pnpm run check
 ```
 
-Licensed under the [Apache-2.0](LICENSE) license.
+基于 [Apache-2.0](LICENSE) 许可证开源。
 
 <!-- automd:footer -->
 <!-- /automd:footer -->
