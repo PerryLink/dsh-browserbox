@@ -10,6 +10,7 @@ import {
 import { BrowserGateController } from './core.js'
 import { compressAriaSnapshot, isMutatingBrowserAction } from './guards.js'
 import { formatSetupHintText } from './internal/setup-hint.js'
+import { isFiberLive } from '@perrylink/dsh-core/runtime/lifecycle'
 
 export * from './contracts.js'
 export * from './core.js'
@@ -190,8 +191,8 @@ export async function apply(
   const controller = new BrowserGateController(config)
   if (!config.enabled) return
 
+  if (!isFiberLive(ctx)) return
   const fiber = (ctx as { fiber?: { isDisposed?: boolean; signal?: AbortSignal } }).fiber
-  if (fiber?.isDisposed || fiber?.signal?.aborted) return
 
   // Layer 3 defense: tools/pre-execute hook enforces read-only gate even if invoked indirectly
   ctx.on?.('tools/pre-execute', async (exec, next) => {
