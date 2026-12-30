@@ -126,7 +126,7 @@ export class BrowserGateController {
     const serialized = JSON.stringify(payload, null, 2)
     const sha256 = createHash('sha256').update(serialized, 'utf8').digest('hex')
     const evidencePath = path.join(this.#evidenceDir, `${sessionId}-${sha256.slice(0, 12)}.rep-v1.json`)
-    await writeFile(evidencePath, serialized, 'utf8')
+    await writeFile(evidencePath, serialized, { encoding: 'utf8', mode: 0o600 })
     return { ...payload, sha256, evidencePath }
   }
 

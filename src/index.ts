@@ -22,6 +22,7 @@ function defineTool<S extends ParameterSchemaSpec, R>(options: {
   description: string
   parameters: S
   output: { schema: ValueSchemaSpec; render: (args: InferArgs<S>, value: any) => TextBlock[] }
+  isConcurrencySafe?: (args: InferArgs<S>) => boolean
   execute: (args: InferArgs<S>, exec?: any) => Promise<R>
 }): ToolDefinition {
   return baseDefineTool(options as never)
@@ -42,7 +43,17 @@ export function createTools(controller: BrowserGateController, approval?: Approv
     description: 'Open a public URL in an isolated system Edge/Chrome profile with SSRF/private-IP protection.',
     parameters: { url: { type: 'string', required: true } },
     output: {
-      schema: { type: 'object', additionalProperties: true },
+      schema: {
+        type: 'object',
+        additionalProperties: false,
+        properties: {
+          sessionId: { type: 'string' },
+          url: { type: 'string' },
+          profileDir: { type: 'string' },
+          executablePath: { type: 'string' },
+          openedAt: { type: 'string' },
+        },
+      },
       render: (_args, value: { sessionId: string; url: string }) => text(`Opened ${value.url} (session ${value.sessionId})`),
     },
     async execute(args) {
@@ -54,8 +65,19 @@ export function createTools(controller: BrowserGateController, approval?: Approv
     name: 'browser_snapshot',
     description: 'Return a compact ARIA accessibility tree snapshot (<=4 KB) instead of raw DOM.',
     parameters: { sessionId: { type: 'string', required: true } },
+    isConcurrencySafe: () => true,
     output: {
-      schema: { type: 'object', additionalProperties: true },
+      schema: {
+        type: 'object',
+        additionalProperties: false,
+        properties: {
+          sessionId: { type: 'string' },
+          url: { type: 'string' },
+          title: { type: 'string' },
+          ariaTree: { type: 'string' },
+          bytes: { type: 'number' },
+        },
+      },
       render: (_args, value: { ariaTree: string }) => text(value.ariaTree),
     },
     async execute(args) {
@@ -74,7 +96,16 @@ export function createTools(controller: BrowserGateController, approval?: Approv
       targetLabel: { type: 'string' },
     },
     output: {
-      schema: { type: 'object', additionalProperties: true },
+      schema: {
+        type: 'object',
+        additionalProperties: false,
+        properties: {
+          ok: { type: 'boolean' },
+          sessionId: { type: 'string' },
+          action: { type: 'string' },
+          ref: { type: 'string' },
+        },
+      },
       render: (_args, value: { action: string; ref: string }) => text(`Action ${value.action} on ${value.ref} completed.`),
     },
     async execute(args) {
@@ -96,7 +127,28 @@ export function createTools(controller: BrowserGateController, approval?: Approv
     description: 'Capture page summary, tables, and SHA-256 into a REP v1 evidence bundle on disk.',
     parameters: { sessionId: { type: 'string', required: true } },
     output: {
-      schema: { type: 'object', additionalProperties: true },
+      schema: {
+        type: 'object',
+        additionalProperties: false,
+        properties: {
+          schema: { type: 'string' },
+          capturedAt: { type: 'string' },
+          url: { type: 'string' },
+          textSummary: { type: 'string' },
+          tables: {
+            type: 'array',
+            items: {
+              type: 'array',
+              items: {
+                type: 'array',
+                items: { type: 'string' },
+              },
+            },
+          },
+          sha256: { type: 'string' },
+          evidencePath: { type: 'string' },
+        },
+      },
       render: (_args, value: { evidencePath: string; sha256: string }) =>
         text(`REP v1 evidence written to ${value.evidencePath} (sha256=${value.sha256.slice(0, 12)})`),
     },
@@ -110,7 +162,15 @@ export function createTools(controller: BrowserGateController, approval?: Approv
     description: 'Close an active browser session and clean up its isolated temporary profile.',
     parameters: { sessionId: { type: 'string', required: true } },
     output: {
-      schema: { type: 'object', additionalProperties: true },
+      schema: {
+        type: 'object',
+        additionalProperties: false,
+        properties: {
+          closed: { type: 'boolean' },
+          sessionId: { type: 'string' },
+          profileCleaned: { type: 'boolean' },
+        },
+      },
       render: (_args, value: { sessionId: string; closed: boolean }) =>
         text(`Session ${value.sessionId} closed=${value.closed}`),
     },
@@ -130,11 +190,12 @@ export async function apply(
   const controller = new BrowserGateController(config)
   if (!config.enabled) return
 
-  const fiber = (ctx as { fiber?: { signal?: AbortSignal } }).fiber
+  const fiber = (ctx as { fiber?: { isDisposed?: boolean; signal?: AbortSignal } }).fiber
+  if (fiber?.isDisposed || fiber?.signal?.aborted) return
 
   // Layer 3 defense: tools/pre-execute hook enforces read-only gate even if invoked indirectly
   ctx.on?.('tools/pre-execute', async (exec, next) => {
-    if (fiber?.signal?.aborted) return next()
+    if (fiber?.isDisposed || fiber?.signal?.aborted) return next()
     if (exec.name === 'browser_act' && config.readOnly) {
       const action = String((exec.arguments as Record<string, unknown> | undefined)?.action ?? '') as BrowserActionKind
       const label = String((exec.arguments as Record<string, unknown> | undefined)?.targetLabel ?? '')
