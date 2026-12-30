@@ -56,6 +56,7 @@ dsh plugin --profile <name> add dsh-browserbox
 - **REP v1 证据抓取（`browser_extract`）**：提取页面摘要与结构化表格并附带 SHA-256 校验值，输出可追溯 REP v1 证据包。
 - **全量 SSRF 与危险协议拦截**：阻断 `127.0.0.0/8`、`10.0.0.0/8`、`172.16.0.0/12`、`192.168.0.0/16`、云元数据 `169.254.169.254`、IPv4-mapped IPv6 `[::ffff:127.0.0.1]` 以及 `file://`/`chrome://` 协议。
 - **三层只读防绕过**：默认 `readOnly: true`，在 Handler 层与 `tools/pre-execute` 层拦截表单提交、支付、删除与下载；关闭只读后仍强制经过 Fail-Closed `ctx.approval`。
+- **自适应无头 CUA 回退策略（`0.2.0`）**：新增 `selectCuaStrategy`（`src/cua-fallback.ts`），在 DOM 不可用、Shadow DOM/Canvas 遮挡或高延迟场景下自动按序切换 `dom-first → ax-tree → vision-fallback` 并附带风险标记。
 
 ## 工作原理
 

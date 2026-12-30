@@ -15,6 +15,7 @@ import { isFiberLive } from '@perrylink/dsh-core/runtime/lifecycle'
 export * from './contracts.js'
 export * from './core.js'
 export * from './guards.js'
+export * from './cua-fallback.js'
 
 type TextBlock = { type: 'text'; text: string }
 

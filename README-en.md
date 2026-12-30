@@ -9,7 +9,7 @@ English | [简体中文](README-zh.md)
 **Controlled system browser CDP automation and REP v1 evidence capture for DeepSeek Harness — isolated profiles, compact ARIA snapshots, strict SSRF blocking, and Fail-Closed action approval.**
 
 <!-- automd:compat -->
-DSH `>=0.4.0-rc.1 <0.5.0-0` · Node `>=24.9.0 <25 || >=26.13.1` · Apache-2.0 · Zero runtime dependencies
+DSH `>=0.4.0-rc.1 <0.5.0-0` · Node `^24.22.3 || >=26.13.1` · Apache-2.0 · Zero runtime dependencies
 <!-- /automd:compat -->
 
 ## Overview
@@ -47,6 +47,7 @@ Open a target URL with `browser_open`, inspect the compact ARIA tree with `brows
 - **REP v1 evidence extraction (`browser_extract`)**: Packages page summaries, tables, and SHA-256 digests into verifiable REP v1 evidence records.
 - **Full SSRF & scheme blocking**: Blocks loopback/private CIDRs (`127.0.0.0/8`, `10.0.0.0/8`, `172.16.0.0/12`, `192.168.0.0/16`), cloud metadata (`169.254.169.254`), IPv4-mapped IPv6 (`[::ffff:127.0.0.1]`), and `file://`/`chrome://` schemes.
 - **Three-layer read-only protection**: Defaults to `readOnly: true`, blocking form submissions, payments, deletions, and downloads at both the tool handler and `tools/pre-execute` layers; when write mode is enabled, mutating actions still require Fail-Closed `ctx.approval`.
+- **Adaptive headless CUA fallback (`0.2.0`)**: Adds `selectCuaStrategy` (`src/cua-fallback.ts`) to transition across `dom-first → ax-tree → vision-fallback` with explicit risk flags when DOM nodes are missing or occluded by Shadow DOM/Canvas.
 
 ## How It Works
 
