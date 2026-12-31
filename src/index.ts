@@ -53,6 +53,7 @@ export function createTools(controller: BrowserGateController, approval?: Approv
           url: { type: 'string' },
           profileDir: { type: 'string' },
           executablePath: { type: 'string' },
+          pid: { type: 'number' },
           openedAt: { type: 'string' },
         },
       },
@@ -110,7 +111,7 @@ export function createTools(controller: BrowserGateController, approval?: Approv
       },
       render: (_args, value: { action: string; ref: string }) => text(`Action ${value.action} on ${value.ref} completed.`),
     },
-    async execute(args) {
+    async execute(args, exec) {
       return controller.act(
         {
           sessionId: args.sessionId,
@@ -118,6 +119,9 @@ export function createTools(controller: BrowserGateController, approval?: Approv
           ref: args.ref,
           value: args.value,
           targetLabel: args.targetLabel,
+          agent: exec?.agent,
+          callId: exec?.callId,
+          signal: exec?.signal,
         },
         approval,
       )
@@ -195,30 +199,39 @@ export async function apply(
   if (!isFiberLive(ctx)) return
   const fiber = (ctx as { fiber?: { isDisposed?: boolean; signal?: AbortSignal } }).fiber
 
-  // Layer 3 defense: tools/pre-execute hook enforces read-only gate even if invoked indirectly
+  // Layer 3 defense: tools/pre-execute hook enforces read-only gate and DSH ask flow
   ctx.on?.('tools/pre-execute', async (exec, next) => {
     if (fiber?.isDisposed || fiber?.signal?.aborted) return next()
-    if (exec.name === 'browser_act' && config.readOnly) {
-      const action = String((exec.arguments as Record<string, unknown> | undefined)?.action ?? '') as BrowserActionKind
-      const label = String((exec.arguments as Record<string, unknown> | undefined)?.targetLabel ?? '')
+    if (exec.name === 'browser_act') {
+      const args = (exec.arguments as Record<string, unknown> | undefined) ?? {}
+      const action = String(args.action ?? '') as BrowserActionKind
+      const label = String(args.targetLabel ?? '')
+      const ref = String(args.ref ?? '')
       if (isMutatingBrowserAction(action, label)) {
-        throw new BrowserGateError(
-          'E_BROWSER_PREEXEC_BLOCKED',
-          formatSetupHintText({
-            code: 'E_BROWSER_PREEXEC_BLOCKED',
-            summary: `tools/pre-execute blocked mutating action "${action}" in readOnly mode`,
-            nextAction: '若确需执行点击/输入/提交等写操作，请在插件配置中设置 readOnly: false 并配合人工审批门禁',
-            yamlSnippet: 'plugins:\n  dsh-browserbox:\n    readOnly: false',
-          }),
-        )
+        if (config.readOnly) {
+          throw new BrowserGateError(
+            'E_BROWSER_PREEXEC_BLOCKED',
+            formatSetupHintText({
+              code: 'E_BROWSER_PREEXEC_BLOCKED',
+              summary: `tools/pre-execute blocked mutating action "${action}" in readOnly mode`,
+              nextAction: '若确需执行点击/输入/提交等写操作，请在插件配置中设置 readOnly: false 并配合人工审批门禁',
+              yamlSnippet: 'plugins:\n  dsh-browserbox:\n    readOnly: false',
+            }),
+          )
+        }
+        return {
+          kind: 'ask' as const,
+          reason: `Mutating browser action "${action}" on "${label || ref}"`,
+        }
       }
     }
     return next()
   })
 
+  const approval = typeof ctx.get === 'function' ? ctx.get('approval') : ctx.approval
   const registerAll = (): Array<() => void> => {
     const disposers: Array<() => void> = []
-    for (const tool of createTools(controller, ctx.get('approval'))) {
+    for (const tool of createTools(controller, approval)) {
       const dispose = ctx.tools.register(tool)
       if (typeof dispose === 'function') disposers.push(dispose)
     }

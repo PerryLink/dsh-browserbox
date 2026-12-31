@@ -6,6 +6,7 @@
  */
 
 export type CuaBackendKind = 'windows-uia' | 'headless-cdp' | 'unavailable'
+export type CuaFallbackStep = 'dom-first' | 'ax-tree' | 'vision-fallback'
 
 export interface CuaEnvironmentProbe {
   readonly platform: NodeJS.Platform
@@ -20,6 +21,8 @@ export interface CuaStrategyDecision {
   readonly requiresApprovalForMutations: true
   readonly reason: string
   readonly recommendedPlugin: 'dsh-click' | 'dsh-browserbox' | null
+  readonly fallbackChain: readonly CuaFallbackStep[]
+  readonly riskLevel: 'low' | 'medium' | 'high'
 }
 
 /**
@@ -34,6 +37,8 @@ export function selectCuaStrategy(probe: CuaEnvironmentProbe): CuaStrategyDecisi
       requiresApprovalForMutations: true,
       reason: 'Web target routed directly to isolated headless CDP browserbox with ARIA snapshots.',
       recommendedPlugin: 'dsh-browserbox',
+      fallbackChain: ['dom-first', 'ax-tree', 'vision-fallback'],
+      riskLevel: 'low',
     }
   }
 
@@ -44,6 +49,8 @@ export function selectCuaStrategy(probe: CuaEnvironmentProbe): CuaStrategyDecisi
       requiresApprovalForMutations: true,
       reason: 'Windows UIA desktop control available via dsh-click.',
       recommendedPlugin: 'dsh-click',
+      fallbackChain: ['ax-tree', 'vision-fallback'],
+      riskLevel: 'medium',
     }
   }
 
@@ -54,6 +61,8 @@ export function selectCuaStrategy(probe: CuaEnvironmentProbe): CuaStrategyDecisi
       requiresApprovalForMutations: true,
       reason: `Desktop UIA unavailable on ${probe.platform}; degraded gracefully to cross-platform headless CDP fallback.`,
       recommendedPlugin: 'dsh-browserbox',
+      fallbackChain: ['dom-first', 'ax-tree', 'vision-fallback'],
+      riskLevel: 'medium',
     }
   }
 
@@ -63,5 +72,7 @@ export function selectCuaStrategy(probe: CuaEnvironmentProbe): CuaStrategyDecisi
     requiresApprovalForMutations: true,
     reason: 'Neither desktop UIA nor headless browser backend is available in this environment.',
     recommendedPlugin: null,
+    fallbackChain: [],
+    riskLevel: 'high',
   }
 }
