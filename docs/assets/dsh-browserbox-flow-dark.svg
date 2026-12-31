@@ -1,0 +1,43 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 320" width="960" height="320" role="img" aria-label="dsh-browserbox architecture flow (dark)">
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#94A3B8"/>
+    </marker>
+  </defs>
+  <rect width="960" height="320" rx="16" fill="#0F172A" stroke="#334155"/>
+  <text x="36" y="42" font-family="system-ui,-apple-system,sans-serif" font-size="18" font-weight="700" fill="#F8FAFC">dsh-browserbox — Controlled System Browser CDP &amp; REP v1 Evidence</text>
+  <text x="36" y="64" font-family="system-ui,-apple-system,sans-serif" font-size="12" fill="#94A3B8">DNS-aware SSRF Guard → Isolated System Edge/Chrome CDP → Compact ARIA (&lt;=4 KB) + REP v1 SHA-256</text>
+
+  <rect x="36" y="102" width="228" height="170" rx="12" fill="#450A0A" stroke="#F87171"/>
+  <text x="52" y="128" font-family="system-ui,-apple-system,sans-serif" font-size="13" font-weight="700" fill="#FEE2E2">SSRF &amp; Policy Gate</text>
+  <text x="52" y="152" font-family="system-ui,-apple-system,sans-serif" font-size="11" fill="#FECACA">• assertSafeNavigationUrlWithDns</text>
+  <text x="52" y="172" font-family="system-ui,-apple-system,sans-serif" font-size="11" fill="#FECACA">• Blocks RFC1918 / 127.0.0.0/8</text>
+  <text x="52" y="192" font-family="system-ui,-apple-system,sans-serif" font-size="11" fill="#FECACA">• Blocks 169.254.169.254 &amp; ::ffff</text>
+  <text x="52" y="212" font-family="system-ui,-apple-system,sans-serif" font-size="11" fill="#FECACA">• Blocks file:// &amp; chrome://</text>
+  <text x="52" y="232" font-family="system-ui,-apple-system,sans-serif" font-size="11" fill="#FECACA">• Optional allowedDomains list</text>
+  <text x="52" y="256" font-family="system-ui,-apple-system,sans-serif" font-size="11" fill="#FCA5A5">Mutating act → readOnly + approval</text>
+
+  <line x1="264" y1="187" x2="320" y2="187" stroke="#94A3B8" stroke-width="1.8" marker-end="url(#arrow)"/>
+
+  <rect x="328" y="102" width="280" height="170" rx="12" fill="#1E3A5F" stroke="#60A5FA"/>
+  <text x="344" y="128" font-family="system-ui,-apple-system,sans-serif" font-size="13" font-weight="700" fill="#DBEAFE">Isolated System Browser CDP</text>
+  <text x="344" y="152" font-family="system-ui,-apple-system,sans-serif" font-size="11" fill="#BFDBFE">• Auto-detects host Edge / Chrome</text>
+  <text x="344" y="172" font-family="system-ui,-apple-system,sans-serif" font-size="11" fill="#BFDBFE">• Ephemeral temp user-data-dir</text>
+  <text x="344" y="192" font-family="system-ui,-apple-system,sans-serif" font-size="11" fill="#BFDBFE">• Zero access to main cookies</text>
+  <text x="344" y="212" font-family="system-ui,-apple-system,sans-serif" font-size="11" fill="#BFDBFE">• Dialogs auto-dismissed (accept:false)</text>
+  <text x="344" y="232" font-family="system-ui,-apple-system,sans-serif" font-size="11" fill="#BFDBFE">• CUA fallback: dom → ax → vision</text>
+  <text x="344" y="256" font-family="system-ui,-apple-system,sans-serif" font-size="11" fill="#93C5FD">strictBrowser or explicit isFallback</text>
+
+  <line x1="608" y1="152" x2="664" y2="136" stroke="#94A3B8" stroke-width="1.8" marker-end="url(#arrow)"/>
+  <line x1="608" y1="222" x2="664" y2="238" stroke="#94A3B8" stroke-width="1.8" marker-end="url(#arrow)"/>
+
+  <rect x="672" y="102" width="252" height="76" rx="10" fill="#064E3B" stroke="#34D399"/>
+  <text x="688" y="128" font-family="system-ui,-apple-system,sans-serif" font-size="13" font-weight="700" fill="#D1FAE5">Compact ARIA &amp; REP v1</text>
+  <text x="688" y="148" font-family="system-ui,-apple-system,sans-serif" font-size="11" fill="#A7F3D0">browser_snapshot (&lt;= maxSnapshotBytes)</text>
+  <text x="688" y="165" font-family="system-ui,-apple-system,sans-serif" font-size="11" fill="#A7F3D0">browser_extract (tables + SHA-256)</text>
+
+  <rect x="672" y="196" width="252" height="76" rx="10" fill="#1E293B" stroke="#64748B"/>
+  <text x="688" y="222" font-family="system-ui,-apple-system,sans-serif" font-size="13" font-weight="700" fill="#E2E8F0">Lifecycle &amp; Cleanup</text>
+  <text x="688" y="242" font-family="system-ui,-apple-system,sans-serif" font-size="11" fill="#CBD5E1">browser_close kills CDP &amp; wipes dir</text>
+  <text x="688" y="259" font-family="system-ui,-apple-system,sans-serif" font-size="11" fill="#CBD5E1">Safe cleanup without cmd.exe hijack</text>
+</svg>

@@ -1,28 +1,48 @@
+<div align="center">
+
 # dsh-browserbox
 
-[简体中文](README.md) · [English](README-en.md)
+**Controlled System Browser CDP Automation & REP v1 Evidence Capture for DeepSeek Harness: Isolated Profiles, Compact ARIA Snapshots, DNS-Aware SSRF Blocking & Fail-Closed Approval**
 
-[![License](https://img.shields.io/badge/license-Apache%202.0-blue.svg)](LICENSE) [![DSH plugin](https://img.shields.io/badge/dsh--plugin-✅-green)](https://github.com/topics/dsh-plugin)
+Current version `v0.2.0` · `DSH >=0.3.0-rc.4 <0.5.0-0` · `Node ^24.22.3 || >=26.13.1` · `Zero Bundled Chromium` · `Apache-2.0`
 
-English | [简体中文](README-zh.md)
+[简体中文](README.md) · **English** · [繁體中文](README-zh-TW.md) · [日本語](README-ja.md) · [한국어](README-ko.md) · [हिन्दी](README-hi.md) · [Español](README-es.md) · [Português](README-pt.md) · [Français](README-fr.md) · [Deutsch](README-de.md) · [Русский](README-ru.md)
 
-**Controlled system browser CDP automation and REP v1 evidence capture for DeepSeek Harness — isolated profiles, compact ARIA snapshots, strict SSRF blocking, and Fail-Closed action approval.**
+</div>
 
 <!-- automd:compat -->
-DSH `>=0.4.0-rc.1 <0.5.0-0` · Node `^24.22.3 || >=26.13.1` · Apache-2.0 · Zero runtime dependencies
+> Compatibility: DSH `>=0.4.0-rc.1 <0.5.0-0` (aligned with `0.4.1-alpha.1` default PTC mode) · Node `^24.22.3 || >=26.13.1` · `Apache-2.0` · Zero bundled Chromium binary
 <!-- /automd:compat -->
 
-## Overview
+## Why dsh-browserbox
 
-`dsh-browserbox` auto-detects the local Edge or Chrome installation, launches an isolated temporary browser profile over CDP, extracts compact ARIA accessibility snapshots (`<=4 KB`), and packages structured page summaries and tables into SHA-256 REP v1 evidence bundles. Temporary profiles are cleaned up automatically on session close without touching the user's primary browser cookies or bundling a Chromium binary.
+Generic browser automation plugins often ship 300 MB Chromium binaries, risk touching your main browser cookies, flood model context with raw DOM trees, and leave internal SSRF endpoints exposed. `dsh-browserbox` (`perrylink-browser-gate`) attaches to your system Edge/Chrome using a disposable isolated profile, returns compact ARIA snapshots plus SHA-256 REP v1 evidence bundles, and enforces hard navigation and mutation gates.
 
-## Quick Start
+- **Zero-binary system browser & explicit fallback**: Auto-detects host Edge/Chrome in a clean temporary user-data-dir (safe Windows cleanup via `node -e` without `cmd.exe` or host signal hijacking); when unavailable, cleans up subprocesses and explicitly sets `isFallback: true` (or throws under `strictBrowser: true`).
+- **Compact ARIA & REP v1 evidence**: `browser_snapshot` caps the accessibility tree at `<=4 KB` (configurable) and auto-dismisses JS dialogs; `browser_extract` outputs summaries, tables, and SHA-256 digests; `0.2.0` adds adaptive `selectCuaStrategy` (`dom-first → ax-tree → vision-fallback`).
+- **DNS-aware SSRF guard & 3-layer read-only protection**: `browser_open` enforces `assertSafeNavigationUrlWithDns` blocking `127.0.0.0/8`, RFC1918 ranges, `169.254.169.254`, `[::ffff:127.0.0.1]`, DNS rebinding, and `file://`/`chrome://`; defaults to `readOnly: true` blocking form submissions, payments, deletions, and downloads.
 
-Install the plugin and add its profile patch (`cordis.patch.yml`):
+## Architecture & Flow
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/dsh-browserbox-flow-dark.svg">
+  <source media="(prefers-color-scheme: light)" srcset="docs/assets/dsh-browserbox-flow-light.svg">
+  <img alt="dsh-browserbox controlled system browser CDP and REP v1 architecture" src="docs/assets/dsh-browserbox-flow-light.svg" width="100%">
+</picture>
+
+1. **SSRF & allowlist gate**: `browser_open` runs DNS-aware SSRF validation and optional `allowedDomains` filtering before any navigation.
+2. **Isolated system browser CDP**: Launches host Edge/Chrome with an ephemeral profile, auto-dismisses dialogs, and never touches main browser cookies.
+3. **Read-only capture, gated actions & cleanup**: `browser_snapshot` and `browser_extract` produce compact ARIA and REP v1 bundles; `browser_act` requires write mode plus Fail-Closed `ctx.approval`; `browser_close` terminates CDP and wipes the temp profile.
+
+## Quickstart
+
+### 1. Install the Plugin
 
 ```bash
 dsh plugin --profile <name> add dsh-browserbox
 ```
+
+### 2. Configure `cordis.patch.yml` & Capture Evidence
 
 ```yaml
 - insert:
@@ -36,79 +56,35 @@ dsh plugin --profile <name> add dsh-browserbox
         allowedDomains: []
 ```
 
-Open a target URL with `browser_open`, inspect the compact ARIA tree with `browser_snapshot`, capture REP v1 evidence with `browser_extract`, and release the temporary profile with `browser_close` — for example, ask in chat: *"Use `browser_open` to visit `https://example.com`, inspect it with `browser_snapshot`, then close with `browser_close`."*
+Ask your agent to open a URL with `browser_open`, capture `browser_snapshot` or REP v1 evidence with `browser_extract`, and close the session with `browser_close`.
 
-> **Runtime note**: Launches your existing system Edge or Chrome in a fresh temporary profile (your personal cookies and logins are never touched). Localhost/private-network URLs are blocked by default for SSRF safety.
+## Tool Reference
 
-## Core Capabilities
-
-- **Zero-binary system browser attachment**: Detects installed Edge or Chrome locally and starts an isolated temporary profile that is automatically reclaimed on exit.
-- **Compact ARIA snapshots (`browser_snapshot`)**: Returns bounded accessibility trees (`<=4 KB` by default) to keep model context usage predictable.
-- **REP v1 evidence extraction (`browser_extract`)**: Packages page summaries, tables, and SHA-256 digests into verifiable REP v1 evidence records.
-- **Full SSRF & scheme blocking**: Blocks loopback/private CIDRs (`127.0.0.0/8`, `10.0.0.0/8`, `172.16.0.0/12`, `192.168.0.0/16`), cloud metadata (`169.254.169.254`), IPv4-mapped IPv6 (`[::ffff:127.0.0.1]`), and `file://`/`chrome://` schemes.
-- **Three-layer read-only protection**: Defaults to `readOnly: true`, blocking form submissions, payments, deletions, and downloads at both the tool handler and `tools/pre-execute` layers; when write mode is enabled, mutating actions still require Fail-Closed `ctx.approval`.
-- **Adaptive headless CUA fallback (`0.2.0`)**: Adds `selectCuaStrategy` (`src/cua-fallback.ts`) to transition across `dom-first → ax-tree → vision-fallback` with explicit risk flags when DOM nodes are missing or occluded by Shadow DOM/Canvas.
-
-## How It Works
-
-When `browser_open` is invoked, `dsh-browserbox` validates the destination URL against its SSRF denylist and optional `allowedDomains` allowlist before launching the system browser with a fresh temporary user-data directory. Subsequent `browser_snapshot` and `browser_extract` calls read compact ARIA trees and structured tables over CDP, while `browser_act` enforces read-only and Fail-Closed `ctx.approval` gates. `browser_close` terminates the browser process and deletes the temporary profile.
-
-## Commands, Tools & UI
-
-| Tool | Access | Purpose |
-|---|---|---|
-| `browser_open` | Read-only (SSRF-guarded) | Launch an isolated browser session and navigate to a validated URL |
-| `browser_snapshot` | Read-only | Capture a compact ARIA accessibility tree (`<= maxSnapshotBytes`) |
-| `browser_act` | Write-gated (`ctx.approval`) | Execute an interactive browser action when `readOnly: false` |
-| `browser_extract` | Read-only | Package page summary, tables, and SHA-256 digest into REP v1 evidence |
-| `browser_close` | Session cleanup | Close the browser session and remove the temporary profile |
+| Tool | Permission Profile | Purpose |
+| :--- | :--- | :--- |
+| `browser_open` | Read-only (DNS SSRF-guarded) | Opens a validated URL inside an isolated temporary browser profile |
+| `browser_snapshot` | Read-only | Captures a compact ARIA accessibility tree (`<= maxSnapshotBytes`) |
+| `browser_act` | Mutating gate (`ctx.approval`) | Executes approved page interactions when `readOnly: false` |
+| `browser_extract` | Read-only | Extracts page summary, tables, and SHA-256 digest as a REP v1 bundle |
+| `browser_close` | Session cleanup | Closes the CDP browser session and removes the temporary profile |
 
 ## Configuration
 
-Configurable parameters include `enabled` (`true`), `readOnly` (`true`), `isolatedProfile` (`true`), `maxSnapshotBytes` (`4096`), and `allowedDomains` (`[]`). See [docs/configuration.md](docs/configuration.md) for the complete schema.
+Full configuration reference in [docs/configuration.md](docs/configuration.md):
 
-## Security Boundaries, Permissions & Known Limitations
+| Key | Default | Description |
+| :--- | :--- | :--- |
+| `enabled` | `true` | Enable the `dsh-browserbox` controlled browser gateway |
+| `readOnly` | `true` | Read-only guard blocking mutating actions in both Handler and `tools/pre-execute` |
+| `isolatedProfile` | `true` | Launch each session with a disposable temporary profile (never touches main cookies) |
+| `strictBrowser` | `false` | Throw an error instead of falling back when no real system browser is available |
+| `maxSnapshotBytes` | `4096` | Maximum byte size for `browser_snapshot` compact ARIA output |
+| `allowedDomains` | `[]` | Optional domain allowlist restricting navigation when non-empty |
 
-- **SSRF & scheme isolation**: Private IP ranges, cloud metadata endpoints, IPv4-mapped IPv6 loopback addresses, and `file://`/`chrome://` URLs are unconditionally blocked.
-- **Profile isolation**: Runs in a disposable temporary profile by default and does not read your primary browser cookies.
-- **Three-layer mutation guard**: `readOnly: true` blocks form submission, payment, deletion, and download actions at handler and `tools/pre-execute` hooks; disabling `readOnly` still enforces Fail-Closed `ctx.approval`.
-- **Requires system Edge or Chrome**: Does not bundle a 300 MB Chromium binary; a local Chromium-based browser must be installed.
+## Security & Development
 
-## Compatibility
-
-- **DeepSeek Harness**: `>=0.4.0-rc.1 <0.5.0-0`
-- **Node.js**: `>=24.9.0 <25 || >=26.13.1`
-- **Peer dependencies**: `@deepseek-ai/cordis ^4.2.1`, `@deepseek-ai/dsh-tools >=0.3.0-rc.4 <0.4.0-0 || >=0.4.0-alpha.1 <0.5.0-0`
-- **Runtime dependencies**: None (zero dependencies)
-
-## Extensions & Advanced Usage
-
-- **Restricting browsing scope**: Populate `allowedDomains` in `cordis.patch.yml` to lock sessions to approved documentation or enterprise portals.
-- **Evidence pipelines**: Feed REP v1 bundles from `browser_extract` into research or compliance verification workflows.
-
-## FAQ
-
-**Does `dsh-browserbox` download Chromium during `npm install`?**
-No. It attaches to your existing system Edge or Chrome with zero `postinstall` scripts and zero runtime dependencies.
-
-**Will it access my logged-in Chrome or Edge cookies?**
-No. `isolatedProfile: true` launches a fresh temporary profile and deletes it when `browser_close` runs.
-
-**How are risky web actions prevented?**
-`readOnly: true` blocks form submissions, payments, deletions, and downloads at both the handler and `tools/pre-execute` layers; even with `readOnly: false`, every mutating action requires Fail-Closed `ctx.approval`.
-
-## Ecosystem & Interoperability
-
-`dsh-browserbox` (`perrylink-browser-gate`) is part of the PerryLink Wave 1 platform suite alongside `dsh-keyseam` and `dsh-ingest`, emitting standard REP v1 evidence compatible with downstream research and audit plugins. Browse the full catalog in [docs/family.md](docs/family.md).
-
-## Development & License
-
-```bash
-pnpm install
-pnpm run check
-```
-
-Licensed under the [Apache-2.0](LICENSE) license.
+- **Network & action boundaries**: Private/loopback IPs, cloud metadata endpoints, IPv4-mapped IPv6 loopbacks, DNS rebinding, and `file://`/`chrome://` are always blocked; disabling `readOnly` still enforces Fail-Closed `ctx.approval` on mutations. Requires host Edge or Chrome.
+- **Local verification & ecosystem**: Run `pnpm run check` for typecheck, build, unit tests, G1–G8 static gates, and 11-language README sync. See [docs/family.md](docs/family.md). Licensed under [Apache-2.0](LICENSE).
 
 <!-- automd:footer -->
 <!-- /automd:footer -->
