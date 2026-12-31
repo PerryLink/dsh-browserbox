@@ -7,6 +7,8 @@ export interface BrowserSession {
   executablePath: string
   pid?: number
   openedAt: string
+  isFallback?: boolean
+  launchError?: string
 }
 
 export interface AriaNode {
@@ -23,6 +25,7 @@ export interface BrowserSnapshot {
   title: string
   ariaTree: string
   bytes: number
+  isFallback?: boolean
 }
 
 export interface RepV1EvidenceBundle {
@@ -64,6 +67,7 @@ export interface BrowserGateConfig {
   readOnly: boolean
   isolatedProfile: boolean | string
   allowLoopback?: boolean
+  strictBrowser?: boolean
   maxSnapshotBytes: number
   allowedDomains: string[]
   evidenceDir?: string

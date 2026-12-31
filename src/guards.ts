@@ -1,3 +1,4 @@
+import { lookup as dnsLookup } from 'node:dns/promises'
 import { isIP } from 'node:net'
 import { BrowserGateError, type ApprovalGate, type BrowserActionKind } from './contracts.js'
 
@@ -75,6 +76,36 @@ export function assertSafeNavigationUrl(
     }
   }
 
+  return parsed
+}
+
+export async function assertSafeNavigationUrlWithDns(
+  rawUrl: string,
+  allowedDomains: readonly string[] = [],
+  allowLoopback = false,
+): Promise<URL> {
+  const parsed = assertSafeNavigationUrl(rawUrl, allowedDomains, allowLoopback)
+  const host = normalizeHost(parsed.hostname)
+  if (isIP(host) !== 0) return parsed
+  const explicitlyAllowedLoopback =
+    isLoopbackHost(host) && (allowLoopback || allowedDomains.some((d) => normalizeHost(d) === host))
+  if (explicitlyAllowedLoopback) return parsed
+  let records
+  try {
+    records = await dnsLookup(host, { all: true })
+  } catch (err) {
+    const code = (err as NodeJS.ErrnoException)?.code
+    if (code === 'ENOTFOUND' || code === 'EAI_AGAIN') return parsed
+    throw err
+  }
+  for (const rec of records) {
+    if (isBlockedSsrfHost(rec.address)) {
+      throw new BrowserGateError(
+        'E_BROWSER_SSRF_BLOCKED',
+        `SSRF guard blocked DNS resolution of "${host}" to internal IP ${rec.address}`,
+      )
+    }
+  }
   return parsed
 }
 

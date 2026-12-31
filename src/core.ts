@@ -17,7 +17,7 @@ import {
 } from './contracts.js'
 import {
   VALID_BROWSER_ACTIONS,
-  assertSafeNavigationUrl,
+  assertSafeNavigationUrlWithDns,
   compressAriaSnapshot,
   enforceActionApproval,
   sanitizeUrl,
@@ -104,11 +104,19 @@ function ensureExitCleanupHook(): void {
         }
         if (!removed && process.platform === 'win32') {
           try {
-            const killer = spawn('cmd.exe', ['/d', '/c', `ping -n 2 127.0.0.1 >nul & rmdir /s /q "${entry.profileDir}"`], {
-              detached: true,
-              windowsHide: true,
-              stdio: 'ignore',
-            })
+            const killer = spawn(
+              process.execPath,
+              [
+                '-e',
+                'const fs=require("node:fs");setTimeout(()=>{try{fs.rmSync(process.argv[1],{recursive:true,force:true})}catch{}},1500)',
+                entry.profileDir,
+              ],
+              {
+                detached: true,
+                windowsHide: true,
+                stdio: 'ignore',
+              },
+            )
             killer.unref()
           } catch {
             // ignore
@@ -119,14 +127,6 @@ function ensureExitCleanupHook(): void {
     activeProfilesForExit.clear()
   }
   process.once('exit', cleanupSync)
-  process.once('SIGINT', () => {
-    cleanupSync()
-    process.exit(130)
-  })
-  process.once('SIGTERM', () => {
-    cleanupSync()
-    process.exit(143)
-  })
 }
 
 function fetchDevToolsTargets(port: number): Promise<Array<{ type?: string; webSocketDebuggerUrl?: string }>> {
@@ -217,7 +217,7 @@ async function connectCdpWebSocket(wsUrl: string, timeoutMs = 4000): Promise<Cdp
     try {
       const msg = JSON.parse(String(ev.data)) as { id?: number; result?: Record<string, unknown>; error?: { message?: string }; method?: string }
       if (msg.method === 'Page.javascriptDialogOpening') {
-        void client.send('Page.handleJavaScriptDialog', { accept: true }).catch(() => undefined)
+        void client.send('Page.handleJavaScriptDialog', { accept: false }).catch(() => undefined)
         return
       }
       if (typeof msg.id === 'number') {
@@ -261,6 +261,11 @@ async function launchHeadlessBrowser(
   const debugPort = await new Promise<number>((resolve, reject) => {
     let stderrBuf = ''
     const timer = setTimeout(() => {
+      try {
+        child.kill('SIGKILL')
+      } catch {
+        // ignore
+      }
       reject(new Error('Timed out waiting for DevTools listening port'))
     }, 4500)
     timer.unref?.()
@@ -308,7 +313,11 @@ export class BrowserGateController {
   }
 
   async open(url: string): Promise<BrowserSession> {
-    const safeUrl = assertSafeNavigationUrl(url, this.#config.allowedDomains, this.#config.allowLoopback === true)
+    const safeUrl = await assertSafeNavigationUrlWithDns(
+      url,
+      this.#config.allowedDomains,
+      this.#config.allowLoopback === true,
+    )
     const sessionId = `bg-${randomUUID().slice(0, 8)}`
     let profileDir: string
     let removeOnExit = true
@@ -328,6 +337,7 @@ export class BrowserGateController {
     let child: ChildProcess | undefined
     let cdp: CdpClient | undefined
     let hasRealPage = false
+    let launchError: string | undefined
 
     if (existsSync(executablePath)) {
       try {
@@ -338,8 +348,11 @@ export class BrowserGateController {
         if (!navRes.errorText) {
           await new Promise((r) => setTimeout(r, 250))
           hasRealPage = true
+        } else {
+          launchError = String(navRes.errorText)
         }
-      } catch {
+      } catch (err) {
+        launchError = err instanceof Error ? err.message : String(err)
         if (cdp) cdp.close()
         if (child && !child.killed) {
           try {
@@ -352,6 +365,12 @@ export class BrowserGateController {
         child = undefined
         hasRealPage = false
       }
+    } else {
+      launchError = `Browser executable not found: ${executablePath}`
+    }
+
+    if (!hasRealPage && this.#config.strictBrowser) {
+      throw new BrowserGateError('E_BROWSER_LAUNCH_FAILED', launchError || 'Headless browser unavailable')
     }
 
     const session: BrowserSession = {
@@ -360,6 +379,7 @@ export class BrowserGateController {
       profileDir,
       executablePath,
       openedAt: new Date().toISOString(),
+      ...(!hasRealPage ? { isFallback: true, ...(launchError ? { launchError } : {}) } : {}),
     }
     if (child?.pid !== undefined) {
       session.pid = child.pid
@@ -422,11 +442,13 @@ export class BrowserGateController {
         const val = (evalRes.result as { value?: { title?: string; url?: string; tree?: string; refs?: string[] } } | undefined)?.value
         if (val?.tree) {
           rt.knownRefs = new Set(val.refs ?? [])
+          const liveUrl = sanitizeUrl(val.url || rt.session.url)
+          rt.session.url = liveUrl
           const compressed = compressAriaSnapshot(val.tree, this.#config.maxSnapshotBytes)
           return {
             sessionId,
-            url: sanitizeUrl(val.url || rt.session.url),
-            title: val.title || new URL(rt.session.url).hostname,
+            url: liveUrl,
+            title: val.title || new URL(liveUrl).hostname,
             ariaTree: compressed,
             bytes: Buffer.byteLength(compressed, 'utf8'),
           }
@@ -436,8 +458,11 @@ export class BrowserGateController {
       }
     }
 
+    if (this.#config.strictBrowser) {
+      throw new BrowserGateError('E_BROWSER_UNAVAILABLE', 'No live browser page is attached to this session')
+    }
     rt.knownRefs = new Set(['e1', 'e2'])
-    const rawTree = `document "${rt.session.url}"\n  main [ref=e1]\n    heading "Page Ready" [ref=e2]`
+    const rawTree = `document "${rt.session.url}" [fallback]\n  main [ref=e1]\n    heading "Page Ready" [ref=e2]`
     const compressed = compressAriaSnapshot(rawTree, this.#config.maxSnapshotBytes)
     return {
       sessionId,
@@ -445,6 +470,7 @@ export class BrowserGateController {
       title: new URL(rt.session.url).hostname,
       ariaTree: compressed,
       bytes: Buffer.byteLength(compressed, 'utf8'),
+      isFallback: true,
     }
   }
 
@@ -460,7 +486,7 @@ export class BrowserGateController {
       signal?: AbortSignal
     },
     approval?: ApprovalGate,
-  ): Promise<{ ok: true; sessionId: string; action: BrowserActionKind; ref: string }> {
+  ): Promise<{ ok: true; sessionId: string; action: BrowserActionKind; ref: string; isFallback?: boolean }> {
     const rt = this.#requireSession(params.sessionId)
     const normAction = String(params.action).trim().toLowerCase()
     if (!VALID_BROWSER_ACTIONS.has(normAction as BrowserActionKind)) {
@@ -530,9 +556,13 @@ export class BrowserGateController {
         throw new BrowserGateError('E_BROWSER_REF_NOT_FOUND', `Element ref "${params.ref}" is no longer present in DOM`)
       }
       await new Promise((r) => setTimeout(r, 150))
+      return { ok: true, sessionId: params.sessionId, action, ref: params.ref }
     }
 
-    return { ok: true, sessionId: params.sessionId, action, ref: params.ref }
+    if (this.#config.strictBrowser) {
+      throw new BrowserGateError('E_BROWSER_UNAVAILABLE', 'Cannot perform browser action without a live browser page')
+    }
+    return { ok: true, sessionId: params.sessionId, action, ref: params.ref, isFallback: true }
   }
 
   async extractEvidence(
