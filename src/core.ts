@@ -71,15 +71,34 @@ function ensureExitCleanupHook(): void {
   const cleanupSync = () => {
     for (const entry of activeProfilesForExit.values()) {
       try {
-        if (entry.child && !entry.child.killed) entry.child.kill('SIGKILL')
+        if (entry.child && !entry.child.killed) {
+          if (process.platform === 'win32' && entry.child.pid) {
+            try { spawn('taskkill.exe', ['/F', '/T', '/PID', String(entry.child.pid)], { windowsHide: true, stdio: 'ignore' }).unref() } catch { /* ignore */ }
+          }
+          entry.child.kill('SIGKILL')
+        }
       } catch {
         // ignore
       }
       if (entry.removeOnExit) {
+        let removed = false
         try {
           rmSync(entry.profileDir, { recursive: true, force: true })
+          removed = !existsSync(entry.profileDir)
         } catch {
-          // ignore
+          removed = !existsSync(entry.profileDir)
+        }
+        if (!removed && process.platform === 'win32') {
+          try {
+            const killer = spawn('cmd.exe', ['/d', '/c', `ping -n 2 127.0.0.1 >nul & rmdir /s /q "${entry.profileDir}"`], {
+              detached: true,
+              windowsHide: true,
+              stdio: 'ignore',
+            })
+            killer.unref()
+          } catch {
+            // ignore
+          }
         }
       }
     }
@@ -565,8 +584,15 @@ export class BrowserGateController {
     }
     if (rt.child && !rt.child.killed) {
       try {
+        const exitPromise = new Promise<void>((resolve) => {
+          rt.child!.once('exit', () => resolve())
+          setTimeout(() => resolve(), 1200)
+        })
+        if (process.platform === 'win32' && rt.child.pid) {
+          try { spawn('taskkill.exe', ['/F', '/T', '/PID', String(rt.child.pid)], { windowsHide: true, stdio: 'ignore' }).unref() } catch { /* ignore */ }
+        }
         rt.child.kill('SIGKILL')
-        await new Promise((r) => setTimeout(r, 100))
+        await exitPromise
       } catch {
         // ignore
       }
@@ -574,11 +600,17 @@ export class BrowserGateController {
 
     let profileCleaned = false
     if (this.#config.isolatedProfile !== false) {
-      try {
-        await rm(rt.session.profileDir, { recursive: true, force: true })
-        profileCleaned = !existsSync(rt.session.profileDir)
-      } catch {
-        profileCleaned = !existsSync(rt.session.profileDir)
+      for (let attempt = 0; attempt < 8; attempt += 1) {
+        try {
+          await rm(rt.session.profileDir, { recursive: true, force: true })
+        } catch {
+          // retry after Windows releases file handles
+        }
+        if (!existsSync(rt.session.profileDir)) {
+          profileCleaned = true
+          break
+        }
+        await new Promise((r) => setTimeout(r, 150))
       }
     }
     return { closed: true, sessionId, profileCleaned }
