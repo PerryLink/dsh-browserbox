@@ -1,4 +1,4 @@
-import { spawn, type ChildProcess } from 'node:child_process'
+import { spawn, spawnSync, type ChildProcess } from 'node:child_process'
 import { createHash, randomUUID } from 'node:crypto'
 import { existsSync, rmSync } from 'node:fs'
 import { mkdir, rm, writeFile } from 'node:fs/promises'
@@ -68,12 +68,20 @@ let exitHookRegistered = false
 function ensureExitCleanupHook(): void {
   if (exitHookRegistered) return
   exitHookRegistered = true
+  const sleepSyncMs = (ms: number) => {
+    try {
+      Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms)
+    } catch {
+      const until = Date.now() + ms
+      while (Date.now() < until) { /* spin fallback */ }
+    }
+  }
   const cleanupSync = () => {
     for (const entry of activeProfilesForExit.values()) {
       try {
         if (entry.child && !entry.child.killed) {
           if (process.platform === 'win32' && entry.child.pid) {
-            try { spawn('taskkill.exe', ['/F', '/T', '/PID', String(entry.child.pid)], { windowsHide: true, stdio: 'ignore' }).unref() } catch { /* ignore */ }
+            try { spawnSync('taskkill.exe', ['/F', '/T', '/PID', String(entry.child.pid)], { windowsHide: true, stdio: 'ignore', timeout: 3000 }) } catch { /* ignore */ }
           }
           entry.child.kill('SIGKILL')
         }
@@ -82,11 +90,17 @@ function ensureExitCleanupHook(): void {
       }
       if (entry.removeOnExit) {
         let removed = false
-        try {
-          rmSync(entry.profileDir, { recursive: true, force: true })
-          removed = !existsSync(entry.profileDir)
-        } catch {
-          removed = !existsSync(entry.profileDir)
+        for (let attempt = 0; attempt < 10; attempt += 1) {
+          try {
+            rmSync(entry.profileDir, { recursive: true, force: true })
+          } catch {
+            // wait for Windows browser process handles to release
+          }
+          if (!existsSync(entry.profileDir)) {
+            removed = true
+            break
+          }
+          sleepSyncMs(120)
         }
         if (!removed && process.platform === 'win32') {
           try {
