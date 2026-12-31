@@ -4,7 +4,7 @@
 
 **面向 DeepSeek Harness 的受控系统浏览器 CDP 自动化与 REP v1 证据抓取底座：隔离临时 Profile、压缩 ARIA 快照、含 DNS 解析的全量 SSRF 阻断与 Fail-Closed 审批**
 
-当前版本 `v0.2.0` · `DSH >=0.3.0-rc.4 <0.5.0-0` · `Node ^24.22.3 || >=26.13.1` · `Zero Bundled Chromium` · `Apache-2.0`
+当前版本 `v0.2.1` · `DSH >=0.3.0-rc.4 <0.5.0-0` · `Node ^24.22.3 || >=26.13.1` · `Zero Bundled Chromium` · `Apache-2.0`
 
 **简体中文** · [English](README-en.md) · [繁體中文](README-zh-TW.md) · [日本語](README-ja.md) · [한국어](README-ko.md) · [हिन्दी](README-hi.md) · [Español](README-es.md) · [Português](README-pt.md) · [Français](README-fr.md) · [Deutsch](README-de.md) · [Русский](README-ru.md)
 

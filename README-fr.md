@@ -4,7 +4,7 @@
 
 **Automatisation CDP contrôlée du navigateur système et capture de preuves REP v1 pour DeepSeek Harness : profils isolés, instantanés ARIA compacts, blocage SSRF avec DNS et approbation Fail-Closed**
 
-Version actuelle `v0.2.0` · `DSH >=0.3.0-rc.4 <0.5.0-0` · `Node ^24.22.3 || >=26.13.1` · `Zero Bundled Chromium` · `Apache-2.0`
+Version actuelle `v0.2.1` · `DSH >=0.3.0-rc.4 <0.5.0-0` · `Node ^24.22.3 || >=26.13.1` · `Zero Bundled Chromium` · `Apache-2.0`
 
 [简体中文](README.md) · [English](README-en.md) · [繁體中文](README-zh-TW.md) · [日本語](README-ja.md) · [한국어](README-ko.md) · [हिन्दी](README-hi.md) · [Español](README-es.md) · [Português](README-pt.md) · **Français** · [Deutsch](README-de.md) · [Русский](README-ru.md)
 
