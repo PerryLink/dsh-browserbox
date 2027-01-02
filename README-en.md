@@ -42,7 +42,7 @@ Generic browser automation plugins often ship 300 MB Chromium binaries, risk tou
 dsh plugin --profile <name> add dsh-browserbox
 ```
 
-### 2. Configure `cordis.patch.yml` & Capture Evidence
+### 2. Configure `cordis.patch.yml`
 
 ```yaml
 - insert:
@@ -55,6 +55,8 @@ dsh plugin --profile <name> add dsh-browserbox
         maxSnapshotBytes: 4096
         allowedDomains: []
 ```
+
+### 3. Verify in Session
 
 Ask your agent to open a URL with `browser_open`, capture `browser_snapshot` or REP v1 evidence with `browser_extract`, and close the session with `browser_close`.
 

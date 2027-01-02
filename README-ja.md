@@ -10,6 +10,10 @@
 
 </div>
 
+<!-- automd:compat -->
+> 互換性：DSH `>=0.4.0-rc.1 <0.5.0-0`（`0.4.1-alpha.1` PTC 既定モード対応） · Node `^24.22.3 || >=26.13.1` · `Apache-2.0` · Chromium バイナリ非同梱
+<!-- /automd:compat -->
+
 ## 課題と位置づけ
 
 汎用ブラウザ自動化プラグインは 300 MB の Chromium 同梱、通常ブラウザの Cookie 参照リスク、生 DOM によるコンテキスト圧迫、社内ネットワークへの SSRF 露出といった課題を抱えています。`dsh-browserbox`（`perrylink-browser-gate`）はホストの Edge/Chrome を使い捨て一時プロファイルで起動し、圧縮 ARIA スナップショットと SHA-256 付き REP v1 証跡パッケージを安全に取得します。
@@ -38,7 +42,7 @@
 dsh plugin --profile <name> add dsh-browserbox
 ```
 
-### 2. `cordis.patch.yml` を設定して証跡取得
+### 2. `cordis.patch.yml` を設定
 
 ```yaml
 - insert:
@@ -51,6 +55,8 @@ dsh plugin --profile <name> add dsh-browserbox
         maxSnapshotBytes: 4096
         allowedDomains: []
 ```
+
+### 3. セッションで動作確認
 
 `browser_open` で対象 URL を開き、`browser_snapshot` または `browser_extract` で REP v1 証跡を取得したあと、`browser_close` で一時プロファイルを回収します。
 

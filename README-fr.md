@@ -10,6 +10,10 @@ Version actuelle `v0.2.1` · `DSH >=0.3.0-rc.4 <0.5.0-0` · `Node ^24.22.3 || >=
 
 </div>
 
+<!-- automd:compat -->
+> Compatibilité : DSH `>=0.4.0-rc.1 <0.5.0-0` (aligné sur le mode PTC par défaut `0.4.1-alpha.1`) · Node `^24.22.3 || >=26.13.1` · `Apache-2.0` · Aucun binaire Chromium embarqué
+<!-- /automd:compat -->
+
 ## Problème et positionnement
 
 Les plugins de navigateur génériques embarquent souvent 300 Mo de Chromium, risquent d'accéder aux cookies du navigateur principal, saturent le contexte du modèle avec le DOM brut et exposent des cibles SSRF internes. `dsh-browserbox` (`perrylink-browser-gate`) s'attache à l'Edge/Chrome local via un profil temporaire jetable, produit des instantanés ARIA compacts et des paquets REP v1 signés SHA-256 sous double garde-fou réseau et écriture.
@@ -38,7 +42,7 @@ Les plugins de navigateur génériques embarquent souvent 300 Mo de Chromium, ri
 dsh plugin --profile <name> add dsh-browserbox
 ```
 
-### 2. Configurer `cordis.patch.yml` et capturer des preuves
+### 2. Configurer `cordis.patch.yml`
 
 ```yaml
 - insert:
@@ -51,6 +55,8 @@ dsh plugin --profile <name> add dsh-browserbox
         maxSnapshotBytes: 4096
         allowedDomains: []
 ```
+
+### 3. Vérifier en session
 
 Demandez à l'agent d'ouvrir une URL via `browser_open`, de capturer `browser_snapshot` ou des preuves REP v1 via `browser_extract`, puis de fermer la session avec `browser_close`.
 

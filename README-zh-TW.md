@@ -10,6 +10,10 @@
 
 </div>
 
+<!-- automd:compat -->
+> 相容性：DSH `>=0.4.0-rc.1 <0.5.0-0`（相容 `0.4.1-alpha.1` PTC 預設模式） · Node `^24.22.3 || >=26.13.1` · `Apache-2.0` · 不捆綁 Chromium 二進位檔
+<!-- /automd:compat -->
+
 ## 痛點與定位
 
 通用瀏覽器自動化外掛常存在三大隱憂：捆綁數百 MB Chromium 二進位檔、誤讀使用者主瀏覽器 Cookie 登入態，以及完整 DOM 直接撐爆模型上下文或放行內網 SSRF 請求。`dsh-browserbox`（`perrylink-browser-gate`）自動附著本機 Edge/Chrome 的一次性隔離臨時 Profile，輸出嚴格限長的壓縮 ARIA 快照與含 SHA-256 的 REP v1 證據包。
@@ -38,7 +42,7 @@
 dsh plugin --profile <name> add dsh-browserbox
 ```
 
-### 2. 設定 `cordis.patch.yml` 並抓取頁面證據
+### 2. 設定 `cordis.patch.yml`
 
 ```yaml
 - insert:
@@ -51,6 +55,8 @@ dsh plugin --profile <name> add dsh-browserbox
         maxSnapshotBytes: 4096
         allowedDomains: []
 ```
+
+### 3. 發起工作階段驗證
 
 直接指示 Agent：用 `browser_open` 開啟目標頁面，抓一次 `browser_snapshot` 或 `browser_extract` 打包 REP v1 證據，最後用 `browser_close` 回收臨時 Profile。
 

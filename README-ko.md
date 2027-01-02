@@ -10,6 +10,10 @@
 
 </div>
 
+<!-- automd:compat -->
+> 호환성: DSH `>=0.4.0-rc.1 <0.5.0-0`(`0.4.1-alpha.1` PTC 기본 모드 호환) · Node `^24.22.3 || >=26.13.1` · `Apache-2.0` · Chromium 바이너리 미포함
+<!-- /automd:compat -->
+
 ## 배경과 포지셔닝
 
 일반 브라우저 자동화 플러그인은 300 MB Chromium 번들, 메인 브라우저 쿠키 노출, 원본 DOM으로 인한 컨텍스트 과부하 및 내부망 SSRF 위험을 동반합니다. `dsh-browserbox`(`perrylink-browser-gate`)은 호스트의 Edge/Chrome에 일회용 격리 임시 프로필로 연결해 압축 ARIA 스냅샷과 SHA-256 REP v1 증거 패키지를 안전하게 생성합니다.
@@ -38,7 +42,7 @@
 dsh plugin --profile <name> add dsh-browserbox
 ```
 
-### 2. `cordis.patch.yml` 설정 및 증거 수집
+### 2. `cordis.patch.yml` 설정
 
 ```yaml
 - insert:
@@ -51,6 +55,8 @@ dsh plugin --profile <name> add dsh-browserbox
         maxSnapshotBytes: 4096
         allowedDomains: []
 ```
+
+### 3. 세션에서 검증
 
 `browser_open`으로 URL을 열고 `browser_snapshot` 또는 `browser_extract`로 REP v1 증거를 수집한 뒤 `browser_close`로 임시 프로필을 정리하세요.
 

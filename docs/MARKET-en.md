@@ -66,3 +66,9 @@ Ask your agent to open a target URL with `browser_open`, capture a `browser_snap
 | `strictBrowser` | `false` | Error immediately instead of falling back if system browser is unavailable |
 | `maxSnapshotBytes` | `4096` | Byte cap for compressed ARIA snapshots |
 | `allowedDomains` | `[]` | Optional domain allowlist for navigation |
+
+## Security & Privacy Boundaries
+
+- **Hard SSRF and protocol blocking**: `browser_open` validates targets with DNS-aware SSRF checks before navigation, blocking `127.0.0.0/8`, RFC1918 private ranges, `169.254.169.254`, `[::ffff:127.0.0.1]`, DNS rebinding, and `file://` / `chrome://` schemes.
+- **Isolated temporary profile and read-only default**: Every session uses a disposable temporary user-data directory without touching main browser cookies. `readOnly: true` blocks submit, payment, delete, and download actions by default, and mutating actions still require Fail-Closed `ctx.approval` when `readOnly: false`.
+- **Clean teardown and explicit fallback**: Closing a session terminates browser subprocesses and removes the temporary directory; when host Edge/Chrome is unavailable, fallback responses explicitly set `isFallback: true` (or fail immediately under `strictBrowser: true`).

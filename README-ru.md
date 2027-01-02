@@ -10,6 +10,10 @@
 
 </div>
 
+<!-- automd:compat -->
+> Совместимость: DSH `>=0.4.0-rc.1 <0.5.0-0` (совместимо с PTC по умолчанию в `0.4.1-alpha.1`) · Node `^24.22.3 || >=26.13.1` · `Apache-2.0` · Без встроенного Chromium
+<!-- /automd:compat -->
+
 ## Проблема и назначение
 
 Обычные браузерные плагины часто тянут 300 МБ Chromium, рискуют задеть cookie основного браузера, переполняют контекст модели сырым DOM и оставляют открытым доступ к внутренним SSRF-адресам. `dsh-browserbox` (`perrylink-browser-gate`) подключается к системному Edge/Chrome в одноразовом изолированном профиле, возвращает компактные ARIA-снимки и пакеты REP v1 с SHA-256 под жёстким контролем навигации и записи.
@@ -38,7 +42,7 @@
 dsh plugin --profile <name> add dsh-browserbox
 ```
 
-### 2. Настройте `cordis.patch.yml` и соберите доказательства
+### 2. Настройте `cordis.patch.yml`
 
 ```yaml
 - insert:
@@ -51,6 +55,8 @@ dsh plugin --profile <name> add dsh-browserbox
         maxSnapshotBytes: 4096
         allowedDomains: []
 ```
+
+### 3. Проверьте в сессии
 
 Попросите агента открыть URL через `browser_open`, получить `browser_snapshot` или пакет REP v1 через `browser_extract` и закрыть сессию через `browser_close`.
 

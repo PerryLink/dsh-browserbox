@@ -42,7 +42,7 @@
 dsh plugin --profile <name> add dsh-browserbox
 ```
 
-### 2. 配置 `cordis.patch.yml` 并抓取页面证据
+### 2. 配置 `cordis.patch.yml`
 
 ```yaml
 - insert:
@@ -55,6 +55,8 @@ dsh plugin --profile <name> add dsh-browserbox
         maxSnapshotBytes: 4096
         allowedDomains: []
 ```
+
+### 3. 发起会话验证
 
 直接指示 Agent：用 `browser_open` 打开目标页面，抓一次 `browser_snapshot` 或 `browser_extract` 打包 REP v1 证据，最后用 `browser_close` 回收临时 Profile。
 

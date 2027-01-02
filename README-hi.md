@@ -10,6 +10,10 @@
 
 </div>
 
+<!-- automd:compat -->
+> संगतता: DSH `>=0.4.0-rc.1 <0.5.0-0` (`0.4.1-alpha.1` डिफ़ॉल्ट PTC मोड संगत) · Node `^24.22.3 || >=26.13.1` · `Apache-2.0` · कोई बंडल Chromium बाइनरी नहीं
+<!-- /automd:compat -->
+
 ## समस्या और उद्देश्य
 
 सामान्य ब्राउज़र ऑटोमेशन प्लगइन अक्सर 300 MB Chromium बंडल करते हैं, मुख्य ब्राउज़र की कुकीज़ छूने का जोखिम पैदा करते हैं, और कच्चे DOM से मॉडल संदर्भ भर देते हैं या आंतरिक SSRF को खुला छोड़ देते हैं। `dsh-browserbox` (`perrylink-browser-gate`) होस्ट के Edge/Chrome को पृथक अस्थायी प्रोफ़ाइल में चलाकर संक्षिप्त ARIA स्नैपशॉट और SHA-256 युक्त REP v1 साक्ष्य पैकेज प्रदान करता है।
@@ -38,7 +42,7 @@
 dsh plugin --profile <name> add dsh-browserbox
 ```
 
-### 2. `cordis.patch.yml` कॉन्फ़िगर करें और साक्ष्य प्राप्त करें
+### 2. `cordis.patch.yml` कॉन्फ़िगर करें
 
 ```yaml
 - insert:
@@ -51,6 +55,8 @@ dsh plugin --profile <name> add dsh-browserbox
         maxSnapshotBytes: 4096
         allowedDomains: []
 ```
+
+### 3. सत्र में सत्यापित करें
 
 एजेंट से `browser_open` द्वारा URL खोलने, `browser_snapshot` या `browser_extract` से REP v1 साक्ष्य लेने और `browser_close` से सत्र बंद करने को कहें।
 

@@ -10,6 +10,10 @@ Aktuelle Version `v0.2.1` · `DSH >=0.3.0-rc.4 <0.5.0-0` · `Node ^24.22.3 || >=
 
 </div>
 
+<!-- automd:compat -->
+> Kompatibilität: DSH `>=0.4.0-rc.1 <0.5.0-0` (kompatibel mit `0.4.1-alpha.1` Standard-PTC-Modus) · Node `^24.22.3 || >=26.13.1` · `Apache-2.0` · Kein gebündeltes Chromium-Binary
+<!-- /automd:compat -->
+
 ## Problem und Positionierung
 
 Herkömmliche Browser-Plugins bringen oft 300 MB Chromium-Binaries mit, riskieren Zugriff auf Cookies des Hauptbrowsers, fluten den Modellkontext mit vollständigem DOM und lassen interne SSRF-Ziele offen. `dsh-browserbox` (`perrylink-browser-gate`) startet lokales Edge/Chrome mit einem temporären Einweg-Profil, liefert kompakte ARIA-Snapshots samt SHA-256-REP-v1-Beweispaketen und erzwingt harte Navigations- und Schreibgrenzen.
@@ -38,7 +42,7 @@ Herkömmliche Browser-Plugins bringen oft 300 MB Chromium-Binaries mit, riskiere
 dsh plugin --profile <name> add dsh-browserbox
 ```
 
-### 2. `cordis.patch.yml` konfigurieren und Beweise erfassen
+### 2. `cordis.patch.yml` konfigurieren
 
 ```yaml
 - insert:
@@ -51,6 +55,8 @@ dsh plugin --profile <name> add dsh-browserbox
         maxSnapshotBytes: 4096
         allowedDomains: []
 ```
+
+### 3. In der Sitzung prüfen
 
 Öffne eine Seite via `browser_open`, erfasse `browser_snapshot` oder REP-v1-Beweise per `browser_extract` und räume die Sitzung mit `browser_close` auf.
 

@@ -66,3 +66,9 @@ dsh plugin --profile <name> add dsh-browserbox
 | `strictBrowser` | `false` | 设为 `true` 时，真实浏览器不可用直接报错而不降级 |
 | `maxSnapshotBytes` | `4096` | ARIA 快照最大字节上限 |
 | `allowedDomains` | `[]` | 可选域名白名单（非空时仅允许访问白名单内域名） |
+
+## 安全与隐私边界
+
+- **SSRF 与协议硬阻断**：`browser_open` 在导航前执行含 DNS 解析的 SSRF 校验，始终阻断 `127.0.0.0/8`、私网段、`169.254.169.254`、`[::ffff:127.0.0.1]`、DNS 重绑定以及 `file://` / `chrome://` 危险协议。
+- **隔离临时 Profile 与只读默认**：每次会话拉起独立一次性临时目录，绝不读取或修改主浏览器 Cookie；默认 `readOnly: true` 拦截提交、支付、删除与下载，关闭 `readOnly` 后变更操作仍须通过 Fail-Closed `ctx.approval`。
+- **退出清理与显式降级**：会话结束自动终止子进程并安全回收临时目录；本机未安装 Edge/Chrome 或启动失败时显式标记 `isFallback: true`（`strictBrowser: true` 时直接报错）。
