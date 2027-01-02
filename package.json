@@ -1,6 +1,6 @@
 {
   "name": "dsh-browserbox",
-  "version": "0.2.1",
+  "version": "0.2.2",
   "description": "Controlled system browser CDP automation and REP v1 evidence capture for DeepSeek Harness: isolated profiles, compact ARIA snapshots, strict SSRF/private-IP blocking, and Fail-Closed approval on mutating actions.",
   "type": "module",
   "main": "./lib/index.js",

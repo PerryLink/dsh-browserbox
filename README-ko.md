@@ -4,7 +4,7 @@
 
 **DeepSeek Harness용 제어 시스템 브라우저 CDP 자동화 및 REP v1 증거 수집 기반: 격리 임시 프로필, 압축 ARIA 스냅샷, DNS 인식 SSRF 차단 및 Fail-Closed 승인**
 
-현재 버전 `v0.2.1` · `DSH >=0.3.0-rc.4 <0.5.0-0` · `Node ^24.22.3 || >=26.13.1` · `Zero Bundled Chromium` · `Apache-2.0`
+현재 버전 `v0.2.2` · `DSH >=0.3.0-rc.4 <0.5.0-0` · `Node ^24.22.3 || >=26.13.1` · `Zero Bundled Chromium` · `Apache-2.0`
 
 [简体中文](README.md) · [English](README-en.md) · [繁體中文](README-zh-TW.md) · [日本語](README-ja.md) · **한국어** · [हिन्दी](README-hi.md) · [Español](README-es.md) · [Português](README-pt.md) · [Français](README-fr.md) · [Deutsch](README-de.md) · [Русский](README-ru.md)
 
